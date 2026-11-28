@@ -13,4 +13,4 @@ COPY VERSION LICENSE /usr/local/share/sproutsite-api/
 COPY licenses/ /usr/local/share/sproutsite-api/licenses/
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
-    CMD ["php", "-r", "exit(@file_get_contents('http://127.0.0.1/healthz', false, stream_context_create(['http' => ['timeout' => 2]])) === '{\"status\":\"ok\"}' ? 0 : 1);"]
+    CMD ["php", "-r", "$health = json_decode(@file_get_contents('http://127.0.0.1/healthz', false, stream_context_create(['http' => ['timeout' => 2]])) ?: '{}', true); exit(($health['status'] ?? null) === 'ok' ? 0 : 1);"]

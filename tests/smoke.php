@@ -60,6 +60,15 @@ function expectHeader(array $headers, string $name, string $value): void
     throw new RuntimeException("Expected response header $name: $value.");
 }
 
+function expectApiVersion(array $headers, ?array $json = null): void
+{
+    $version = trim(file_get_contents(dirname(__DIR__) . '/VERSION'));
+    expectHeader($headers, 'X-Sproutsite-API-Version', $version);
+    if ($json !== null && ($json['version'] ?? null) !== $version) {
+        throw new RuntimeException("Expected JSON response version $version.");
+    }
+}
+
 if (in_array('--test-endpoints', $argv, true)) {
     require __DIR__ . '/test-endpoints.php';
     exit;
@@ -83,7 +92,12 @@ $authorized = [...$json, "Authorization: Bearer $key"];
 $form = ['Content-Type: application/x-www-form-urlencoded'];
 
 if (!in_array('--public', $argv, true)) {
-    expectContains(request("$base/healthz", 'GET', 200)[0], '{"status":"ok"}');
+    [$health, $headers] = request("$base/healthz", 'GET', 200);
+    $health = json_decode($health, true, flags: JSON_THROW_ON_ERROR);
+    if (($health['status'] ?? null) !== 'ok') {
+        throw new RuntimeException('The service did not report healthy.');
+    }
+    expectApiVersion($headers, $health);
     request("$base/unknown", 'GET', 404);
     request("$base/contact", 'GET', 405);
     request("$base/contact", 'POST', 415, 'example', ['Content-Type: text/plain']);
@@ -95,10 +109,16 @@ if (!in_array('--public', $argv, true)) {
     request("$base/healthz", 'GET', 404);
 }
 
-[, $headers] = request("$base/contact", 'POST', 401, json_encode($fields), $json);
+[$unauthorized, $headers] = request("$base/contact", 'POST', 401, json_encode($fields), $json);
+expectApiVersion($headers, json_decode($unauthorized, true, flags: JSON_THROW_ON_ERROR));
 expectHeader($headers, 'WWW-Authenticate', 'Bearer');
 [$accepted, $headers] = request("$base/contact", 'POST', 200, json_encode($fields), $authorized);
-expectContains($accepted, '{"status":"accepted","mode":"test","locale":"en"}');
+$outcome = json_decode($accepted, true, flags: JSON_THROW_ON_ERROR);
+expectApiVersion($headers, $outcome);
+unset($outcome['version']);
+if ($outcome !== ['status' => 'accepted', 'mode' => 'test', 'locale' => 'en']) {
+    throw new RuntimeException('Unexpected contact test result.');
+}
 expectHeader($headers, 'Cache-Control', 'no-store');
 expectContains(request("$base/contact", 'POST', 422, json_encode([...$fields, 'email' => 'invalid']), $authorized)[0], 'invalid_fields');
 [$html, $headers] = request("$base/contact", 'POST', 200, http_build_query([
@@ -107,6 +127,7 @@ expectContains(request("$base/contact", 'POST', 422, json_encode([...$fields, 'e
 expectContains($html, 'lang="de"');
 expectContains($html, 'Test erfolgreich.');
 expectHeader($headers, 'Content-Type', 'text/html; charset=utf-8');
+expectApiVersion($headers);
 foreach ([$key, $fields['email'], $fields['message']] as $privateValue) {
     if (str_contains($html, $privateValue) || str_contains($accepted, $privateValue)) {
         throw new RuntimeException('Test credentials or submitted values appeared in the response.');

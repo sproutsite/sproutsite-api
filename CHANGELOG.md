@@ -9,6 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- Include the running API version in JSON responses and the `X-Sproutsite-API-Version` response header.
 - Add protected test endpoints for storing and retrieving temporary SQLite values and validating image uploads. Support JSON clients and native HTML forms.
 
 ## [0.1.1] - 2026-11-28

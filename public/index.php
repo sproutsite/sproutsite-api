@@ -8,6 +8,7 @@ function jsonResponse(int $status, array $body): never
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
+    $body['version'] = SPROUTSITE_API_VERSION;
     echo json_encode($body, JSON_THROW_ON_ERROR);
     exit;
 }
@@ -85,6 +86,21 @@ function authorizedTestRequest(string $key, mixed $formKey): bool
 
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
+
+$versionFile = dirname(__DIR__) . '/VERSION';
+if (!is_file($versionFile)) {
+    $versionFile = '/usr/local/share/sproutsite-api/VERSION';
+}
+$version = trim(is_readable($versionFile) ? (string) file_get_contents($versionFile) : '');
+if (preg_match('/\A[0-9A-Za-z.+-]+\z/', $version) !== 1) {
+    error_log('Sproutsite API VERSION is missing or invalid.');
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo '{"error":"version_unavailable"}';
+    exit;
+}
+define('SPROUTSITE_API_VERSION', $version);
+header('X-Sproutsite-API-Version: ' . SPROUTSITE_API_VERSION);
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'] ?? '';

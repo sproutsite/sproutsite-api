@@ -19,32 +19,36 @@ $value = 'Sample <strong>value & text</strong>';
 
 [$saved, $headers] = $call("$base/test/values", 'POST', 201, json_encode(['value' => $value]), $json);
 $record = json_decode($saved, true, flags: JSON_THROW_ON_ERROR);
+expectApiVersion($headers, $record);
 $id = $record['id'];
 if (preg_match('/\A[a-f0-9]{32}\z/', $id) !== 1 || strtotime($record['expiresAt']) <= time()) {
     throw new RuntimeException('The stored value has no usable ID or expiration.');
 }
 expectHeader($headers, 'Location', "/test/values/$id");
-[$read] = $call("$base/test/values/$id", 'GET', 200, headers: $authorization);
+[$read, $headers] = $call("$base/test/values/$id", 'GET', 200, headers: $authorization);
 $retrieved = json_decode($read, true, flags: JSON_THROW_ON_ERROR);
+expectApiVersion($headers, $retrieved);
 if ($retrieved['id'] !== $id || $retrieved['value'] !== $value || $retrieved['expiresAt'] !== $record['expiresAt']) {
     throw new RuntimeException('The retrieved record does not match the stored value.');
 }
 
-[$html] = $call("$base/test/values", 'POST', 201, http_build_query([
+[$html, $headers] = $call("$base/test/values", 'POST', 201, http_build_query([
     'value' => $value,
     'locale' => 'de',
     'test_key' => $key,
 ]), $form);
 expectContains($html, 'lang="de"');
+expectApiVersion($headers);
 if (preg_match('~<dd>([a-f0-9]{32})</dd>~', $html, $match) !== 1 || $match[1] === $id) {
     throw new RuntimeException('The HTML confirmation must contain a new ID.');
 }
-[$html] = $call("$base/test/values/lookup", 'POST', 200, http_build_query([
+[$html, $headers] = $call("$base/test/values/lookup", 'POST', 200, http_build_query([
     'id' => $match[1],
     'locale' => 'de',
     'test_key' => $key,
 ]), $form);
 expectContains($html, '&lt;strong&gt;value &amp; text&lt;/strong&gt;');
+expectApiVersion($headers);
 if (str_contains($html, $value) || str_contains($html, $key)) {
     throw new RuntimeException('The lookup response contains unescaped data or the test key.');
 }
@@ -63,8 +67,11 @@ function multipart(array $fields, string $image, bool $duplicate = false): strin
 $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/2ioAAAAASUVORK5CYII=', true);
 $multipart = ['Content-Type: multipart/form-data; boundary=sproutsite-smoke'];
 $jsonUpload = [...$multipart, ...$authorization, 'Accept: application/json'];
-[$uploaded] = $call("$base/test/images", 'POST', 200, multipart([], $png), $jsonUpload);
-if (json_decode($uploaded, true, flags: JSON_THROW_ON_ERROR) !== [
+[$uploaded, $headers] = $call("$base/test/images", 'POST', 200, multipart([], $png), $jsonUpload);
+$image = json_decode($uploaded, true, flags: JSON_THROW_ON_ERROR);
+expectApiVersion($headers, $image);
+unset($image['version']);
+if ($image !== [
     'mimeType' => 'image/png',
     'sizeBytes' => strlen($png),
     'width' => 1,
@@ -72,9 +79,10 @@ if (json_decode($uploaded, true, flags: JSON_THROW_ON_ERROR) !== [
 ]) {
     throw new RuntimeException('The image metadata does not match the test fixture.');
 }
-[$html] = $call("$base/test/images", 'POST', 200, multipart(['test_key' => $key, 'locale' => 'de'], $png), $multipart);
+[$html, $headers] = $call("$base/test/images", 'POST', 200, multipart(['test_key' => $key, 'locale' => 'de'], $png), $multipart);
 expectContains($html, 'Das Bild wurde geprüft und anschließend verworfen.');
 expectContains($html, 'image/png');
+expectApiVersion($headers);
 
 if (!$public) {
     $call("$base/test/values/$id", 'GET', 401);
