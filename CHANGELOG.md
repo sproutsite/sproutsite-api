@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Add protected test endpoints for storing and retrieving temporary SQLite values and validating image uploads. Support JSON clients and native HTML forms.
+
 ## [0.1.1] - 2026-11-28
 
 ### Added

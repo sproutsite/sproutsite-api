@@ -71,11 +71,31 @@ function validText(mixed $value, int $limit): bool
         && !str_contains($value, "\0");
 }
 
+function authorizedTestRequest(string $key, mixed $formKey): bool
+{
+    $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    $providedKey = $formKey;
+    if ($authorization !== '') {
+        $providedKey = preg_match('/\ABearer ([a-f0-9]{64})\z/i', $authorization, $matches) === 1
+            ? $matches[1]
+            : null;
+    }
+    return is_string($providedKey) && hash_equals($key, $providedKey);
+}
+
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
+if (is_string($path) && str_starts_with($path, '/test/')) {
+    require_once dirname(__DIR__) . '/src/test-endpoints.php';
+    $contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0]));
+    if ($path === '/test/images') {
+        handleTestImage($method, $contentType);
+    }
+    handleTestValues($path, $method, $contentType);
+}
 if ($path !== '/contact' && $path !== '/healthz') {
     jsonResponse(404, ['error' => 'not_found']);
 }
@@ -131,14 +151,7 @@ if ($html) {
 }
 
 $locale = ($data['locale'] ?? null) === 'de' ? 'de' : 'en';
-$authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-$providedKey = $html ? ($data['test_key'] ?? null) : null;
-if ($authorization !== '') {
-    $providedKey = preg_match('/\ABearer ([a-f0-9]{64})\z/i', $authorization, $matches) === 1
-        ? $matches[1]
-        : null;
-}
-if (!is_string($providedKey) || !hash_equals($key, $providedKey)) {
+if (!authorizedTestRequest($key, $html ? ($data['test_key'] ?? null) : null)) {
     if (!$html) {
         header('WWW-Authenticate: Bearer');
     }

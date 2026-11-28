@@ -60,6 +60,11 @@ function expectHeader(array $headers, string $name, string $value): void
     throw new RuntimeException("Expected response header $name: $value.");
 }
 
+if (in_array('--test-endpoints', $argv, true)) {
+    require __DIR__ . '/test-endpoints.php';
+    exit;
+}
+
 [$landing, $landingHeaders] = request("$base/", 'GET', 200);
 expectContains($landing, '<h1>Sproutsite API</h1>');
 expectContains($landing, 'https://api.sproutsite.dev/contact');

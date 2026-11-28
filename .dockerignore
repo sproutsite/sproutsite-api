@@ -1,6 +1,8 @@
 **
 !VERSION
 !LICENSE
+!src/
+!src/*.php
 !public/
 !public/index.php
 !public/index.html
