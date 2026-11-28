@@ -74,6 +74,27 @@ Keep the website-facing `POST /contact` contract. The backend can map a validate
 
 Add other endpoints when a specific workflow needs them. For example, use a dedicated route for quote requests, an authenticated route for reading stored inquiries, or a public read-only route for published availability. These routes are planned possibilities.
 
+## Versioning and releases
+
+[`VERSION`](VERSION) is the source of truth for the service version. Use Semantic Versioning and move the user-facing entries from `Unreleased` into a dated section in [`CHANGELOG.md`](CHANGELOG.md) when preparing a release. Keep a fresh `Unreleased` section for the next changes. The Git tag uses the exact value from `VERSION`, without a `v` prefix.
+
+Before releasing, build the image and run the local smoke test above. After committing the release files, create the annotated tag with `git tag -a "$(cat VERSION)" -m "Release $(cat VERSION)"`. Use the matching changelog section as the GitHub release notes.
+
+Routine deployment still uses the Compose image name `sproutsite-api:local`. To check the service version in the deployed image, use:
+
+```sh
+docker compose -f compose.yaml -f compose.production.yaml exec -T api \
+  cat /usr/local/share/sproutsite-api/VERSION
+```
+
+For a versioned image, derive its tag and OCI version label from the same file:
+
+```sh
+version="$(cat VERSION)"
+docker build --pull --label "org.opencontainers.image.version=$version" \
+  --tag "sproutsite-api:$version" .
+```
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
