@@ -69,6 +69,11 @@ function expectApiVersion(array $headers, ?array $json = null): void
     }
 }
 
+if (in_array('--cors', $argv, true)) {
+    require __DIR__ . '/cors.php';
+    exit;
+}
+
 if (in_array('--test-endpoints', $argv, true)) {
     require __DIR__ . '/test-endpoints.php';
     exit;

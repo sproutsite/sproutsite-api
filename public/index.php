@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/src/cors.php';
+
 const MAX_BODY_BYTES = 16384;
 
 function jsonResponse(int $status, array $body): never
@@ -104,6 +106,13 @@ header('X-Sproutsite-API-Version: ' . SPROUTSITE_API_VERSION);
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
+$key = getenv('CONTACT_TEST_KEY');
+$configured = is_string($key) && preg_match('/\A[a-f0-9]{64}\z/', $key) === 1;
+configureApiCors(
+    is_string($path) ? $path : null,
+    $method,
+    $configured && authorizedTestRequest($key, null),
+);
 if (is_string($path) && str_starts_with($path, '/test/')) {
     require_once dirname(__DIR__) . '/src/test-endpoints.php';
     $contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0]));
@@ -115,9 +124,6 @@ if (is_string($path) && str_starts_with($path, '/test/')) {
 if ($path !== '/contact' && $path !== '/healthz') {
     jsonResponse(404, ['error' => 'not_found']);
 }
-
-$key = getenv('CONTACT_TEST_KEY');
-$configured = is_string($key) && preg_match('/\A[a-f0-9]{64}\z/', $key) === 1;
 
 if ($path === '/healthz') {
     if ($method !== 'GET') {
@@ -173,6 +179,8 @@ if (!authorizedTestRequest($key, $html ? ($data['test_key'] ?? null) : null)) {
     }
     contactResponse(401, 'unauthorized', $locale, $html);
 }
+
+allowAuthenticatedApiOrigin();
 
 $name = $data['name'] ?? null;
 $email = $data['email'] ?? null;

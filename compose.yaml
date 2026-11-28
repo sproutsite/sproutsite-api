@@ -4,6 +4,7 @@ services:
     image: sproutsite-api:local
     init: true
     environment:
+      API_ALLOWED_ORIGINS: "${API_ALLOWED_ORIGINS-https://sproutsite.dev}"
       CONTACT_TEST_KEY: "${CONTACT_TEST_KEY:?Set CONTACT_TEST_KEY in .env}"
     volumes:
       - test-data:/var/lib/sproutsite-api

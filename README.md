@@ -56,7 +56,23 @@ A valid request returns `200` with `status: "accepted"`, `mode: "test"`, the sel
 
 Set `method="post"` and `action="https://api.sproutsite.dev/contact"`. Use inputs named `name`, `email`, `message`, and optionally `locale`. Add a password field named `test_key` that an authorized tester fills manually. Keep the key out of HTML, JavaScript, URLs, committed files, and screenshots. The endpoint returns a short localized HTML confirmation or error page. A successful result confirms validation only.
 
-A native form can submit across origins. If the website sets a CSP `form-action` directive, allow `https://api.sproutsite.dev` in that directive. Cross-origin JavaScript requests are outside this test contract. To add live in-page feedback later, use a same-origin proxy or explicitly configure CORS for the intended sites. Browser rules do not replace endpoint authentication.
+A native form can submit across origins. The page that contains the form controls its destinations through the CSP `form-action` directive. The API cannot change that policy.
+
+### Browser origins and CORS
+
+The PHP API applies CORS to the declared contact, image, and value test endpoints. A valid Bearer token or an accepted `test_key` form field lets browser clients read the response from any HTTP or HTTPS origin, including `http://localhost:4321`. For requests without a valid key, the origin must match an entry in `API_ALLOWED_ORIGINS` exactly to receive the CORS response header. The default is `https://sproutsite.dev`. To allow additional deployed website origins, list them in the API server's private `.env` without a trailing slash:
+
+```dotenv
+API_ALLOWED_ORIGINS=https://sproutsite.dev,https://www.sproutsite.dev
+```
+
+The test endpoints still require the key for all origins. Keep it out of browser bundles and public configuration. CORS controls what a browser can read. A public endpoint needs its own validation and abuse controls because a CLI client can choose any Origin header. CLI requests without an Origin header continue to use the same authentication and response contract.
+
+A browser sends an unauthenticated `OPTIONS` preflight before a cross-origin request with an Authorization header. The API permits that preflight for the methods used by the test endpoints and for the Authorization and Content-Type headers. The actual request must supply a valid test key before an unlisted origin can read the response. The API exposes `X-Sproutsite-API-Version` and `Location` to allowed browser clients.
+
+For the live Showcase at `sproutsite.dev`, update the website's Nginx CSP to include `https://api.sproutsite.dev` in the existing `form-action` directive. Preserve the rest of that policy. If you later use browser-side `fetch()`, also allow the API origin in the website's `connect-src`. The API's own CSP continues to protect its HTML response pages.
+
+[Fetch CORS protocol](https://fetch.spec.whatwg.org/#http-cors-protocol) · [CSP form-action](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/form-action)
 
 ## Test storage and image uploads
 
@@ -118,6 +134,8 @@ Run the local round-trip and upload checks with `php tests/smoke.php http://127.
    ```
 
 4. Verify the public HTTPS endpoint with `php tests/smoke.php https://api.sproutsite.dev --public`. This checks the landing page, confirms that `/healthz` is private, and verifies valid, unauthorized, and invalid submissions. Allow the rate-limit bucket to refill before repeating the smoke test.
+
+Run `php tests/smoke.php https://api.sproutsite.dev --public --cors` in a separate rate-limit window to check the browser-origin policy. The same CORS suite can run locally with `php tests/smoke.php http://127.0.0.1:8080 --cors`.
 
 The production configuration publishes no host port. Traefik routes `/` and the landing page’s five exact asset paths for GET and HEAD. Requests to `/contact` and the declared `/test/` endpoints share a separate router with an average limit of 10 requests per minute per client IP and a burst of 5. This assumes Traefik receives connections directly. If you add another proxy in front of Traefik, review which client IP the limiter uses. The Docker overlay disables router access logging, and Apache disables its access log. Application responses do not include submitted values.
 

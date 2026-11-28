@@ -127,6 +127,7 @@ function requireTestKey(array $data, bool $html, string $locale): void
         }
         testEndpointResponse(401, 'unauthorized', $html, $locale);
     }
+    allowAuthenticatedApiOrigin();
 }
 
 function testRequestLocale(array $data, bool $html): string
