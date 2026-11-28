@@ -7,9 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-28
+
 ### Added
 
-- Add a public landing page that introduces the contact test endpoint and links to request examples.
+- Add a branded public landing page with request examples for the contact form test endpoint.
 
 ## [0.1.0] - 2026-11-28
 
