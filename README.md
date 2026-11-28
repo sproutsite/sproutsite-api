@@ -24,7 +24,8 @@ The local override binds only to loopback. Change `API_PORT` in `.env` if port 8
 | Method | Path | Behavior |
 | --- | --- | --- |
 | `GET` | `/healthz` | Returns `200 {"status":"ok"}` when the test key is configured correctly, or `503` otherwise. Available locally and inside the container. |
-| `POST` | `/contact` | Checks the key and the form fields, then returns a test result. This is the only route published by the production overlay. |
+| `GET` or `HEAD` | `/` | Serves the public landing page with the contact test URL and request examples. |
+| `POST` | `/contact` | Checks the key and the form fields, then returns a test result. |
 
 A test submission contains `name`, `email`, and `message` as nonempty strings, limited to 120, 254, and 4,000 UTF-8 bytes respectively. Email must be a valid address. Set `locale` to `en` (default) or `de`. The entire request body may contain up to 16 KiB.
 
@@ -62,9 +63,9 @@ A native form can submit across origins. If the website sets a CSP `form-action`
    docker compose -f compose.yaml -f compose.production.yaml ps
    ```
 
-4. Verify the public HTTPS endpoint with `php tests/smoke.php https://api.sproutsite.dev --public`. This checks that `/healthz` is private and that valid, unauthorized, and invalid requests behave as expected. Allow the rate-limit bucket to refill before repeating the smoke test.
+4. Verify the public HTTPS endpoint with `php tests/smoke.php https://api.sproutsite.dev --public`. This checks the landing page, confirms that `/healthz` is private, and verifies valid, unauthorized, and invalid submissions. Allow the rate-limit bucket to refill before repeating the smoke test.
 
-The production configuration publishes no host port and routes only the exact path `/contact`. Traefik limits requests by client IP to an average of 10 per minute with a burst of 5. This assumes Traefik receives connections directly. If you add another proxy in front of Traefik, review which client IP the limiter uses. The Docker overlay disables router access logging, and Apache disables its access log. Application responses do not include submitted values.
+The production configuration publishes no host port. Traefik routes `/` and the landing page’s five exact asset paths for GET and HEAD. Requests to `/contact` have a separate router and are limited by client IP to an average of 10 per minute with a burst of 5. This assumes Traefik receives connections directly. If you add another proxy in front of Traefik, review which client IP the limiter uses. The Docker overlay disables router access logging, and Apache disables its access log. Application responses do not include submitted values.
 
 To rotate the key, replace it in the host's `.env` and run the same production `up -d --wait` command. Share the new key with authorized testers over your usual secret-sharing channel.
 
@@ -94,6 +95,10 @@ version="$(cat VERSION)"
 docker build --pull --label "org.opencontainers.image.version=$version" \
   --tag "sproutsite-api:$version" .
 ```
+
+## Landing page assets
+
+The logo and wave are byte-for-byte copies of `public/branding/logo-light.svg` and `public/backgrounds/hero-waves.svg` from [Sproutsite](https://github.com/sproutsite/sproutsite). The Apache-2.0 license and Sproutsite attribution accompany them. The Nunito and EB Garamond Latin variable fonts are copied from Sproutsite’s default theme. Their original SIL Open Font License notices are included under [`licenses/`](licenses/).
 
 ## License
 

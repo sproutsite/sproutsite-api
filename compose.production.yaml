@@ -13,6 +13,16 @@ services:
       traefik.http.routers.sproutsite-api.service: sproutsite-api
       traefik.http.routers.sproutsite-api.middlewares: sproutsite-api-rate
       traefik.http.routers.sproutsite-api.observability.accesslogs: "false"
+      traefik.http.routers.sproutsite-api-landing.rule: >-
+        Host(`api.sproutsite.dev`) && (Method(`GET`) || Method(`HEAD`)) &&
+        (Path(`/`) || Path(`/assets/sproutsite-api.css`) ||
+         Path(`/assets/sproutsite-logo.svg`) || Path(`/assets/sproutsite-wave.svg`) ||
+         Path(`/assets/nunito-latin-variable.woff2`) || Path(`/assets/eb-garamond-latin-variable.woff2`))
+      traefik.http.routers.sproutsite-api-landing.entrypoints: websecure
+      traefik.http.routers.sproutsite-api-landing.tls: "true"
+      traefik.http.routers.sproutsite-api-landing.tls.certresolver: letsencryptresolver
+      traefik.http.routers.sproutsite-api-landing.service: sproutsite-api
+      traefik.http.routers.sproutsite-api-landing.observability.accesslogs: "false"
       traefik.http.services.sproutsite-api.loadbalancer.server.port: "80"
       traefik.http.middlewares.sproutsite-api-rate.ratelimit.average: "10"
       traefik.http.middlewares.sproutsite-api-rate.ratelimit.period: 1m

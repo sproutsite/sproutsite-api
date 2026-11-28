@@ -3,6 +3,11 @@
 !LICENSE
 !public/
 !public/index.php
+!public/index.html
+!public/assets/
+!public/assets/**
+!licenses/
+!licenses/*.txt
 !docker/
 !docker/api.conf
 !docker/api.ini

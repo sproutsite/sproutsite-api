@@ -60,6 +60,13 @@ function expectHeader(array $headers, string $name, string $value): void
     throw new RuntimeException("Expected response header $name: $value.");
 }
 
+[$landing, $landingHeaders] = request("$base/", 'GET', 200);
+expectContains($landing, '<h1>Sproutsite API</h1>');
+expectContains($landing, 'https://api.sproutsite.dev/contact');
+expectHeader($landingHeaders, 'X-Content-Type-Options', 'nosniff');
+request("$base/assets/sproutsite-api.css", 'GET', 200);
+request("$base/assets/sproutsite-logo.svg", 'GET', 200);
+
 $fields = [
     'name' => 'Example Visitor',
     'email' => 'visitor@example.test',
