@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-28
+
+### Added
+
+- Add a protected contact form test endpoint for JSON clients and native HTML forms, with English and German responses.
+- Provide a PHP-Apache Docker image, an internal healthcheck, and Compose configurations for local use and Traefik deployment.
+- Document the API contract, test key setup, and deployment. Include a smoke test for local and public checks.
