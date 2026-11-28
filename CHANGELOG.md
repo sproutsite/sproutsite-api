@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-11-28
+
 ### Added
 
 - Allow browser clients with a valid test key to read API responses from other origins. Restrict CORS without a valid key to configured website origins.
