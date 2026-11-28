@@ -1,4 +1,6 @@
 **
+!VERSION
+!LICENSE
 !public/
 !public/index.php
 !docker/
