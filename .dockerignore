@@ -1,0 +1,6 @@
+**
+!public/
+!public/index.php
+!docker/
+!docker/api.conf
+!docker/api.ini

@@ -1,0 +1,24 @@
+services:
+  api:
+    restart: unless-stopped
+    networks:
+      - traefik-public
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik-public
+      traefik.http.routers.sproutsite-api.rule: "Host(`api.sproutsite.dev`) && Path(`/contact`)"
+      traefik.http.routers.sproutsite-api.entrypoints: websecure
+      traefik.http.routers.sproutsite-api.tls: "true"
+      traefik.http.routers.sproutsite-api.tls.certresolver: letsencryptresolver
+      traefik.http.routers.sproutsite-api.service: sproutsite-api
+      traefik.http.routers.sproutsite-api.middlewares: sproutsite-api-rate
+      traefik.http.routers.sproutsite-api.observability.accesslogs: "false"
+      traefik.http.services.sproutsite-api.loadbalancer.server.port: "80"
+      traefik.http.middlewares.sproutsite-api-rate.ratelimit.average: "10"
+      traefik.http.middlewares.sproutsite-api-rate.ratelimit.period: 1m
+      traefik.http.middlewares.sproutsite-api-rate.ratelimit.burst: "5"
+
+networks:
+  traefik-public:
+    external: true
+    name: traefik-public

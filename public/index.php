@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+const MAX_BODY_BYTES = 16384;
+
+function jsonResponse(int $status, array $body): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($body, JSON_THROW_ON_ERROR);
+    exit;
+}
+
+function contactResponse(int $status, string $code, string $locale, bool $html): never
+{
+    if (!$html) {
+        jsonResponse($status, $status === 200
+            ? ['status' => 'accepted', 'mode' => 'test', 'locale' => $locale]
+            : ['error' => $code]);
+    }
+
+    $messages = [
+        'accepted' => [
+            'en' => 'Test successful. No email was sent.',
+            'de' => 'Test erfolgreich. Es wurde keine E-Mail verschickt.',
+        ],
+        'unauthorized' => [
+            'en' => 'Enter a valid test key and try again.',
+            'de' => 'Gib einen gültigen Testschlüssel ein und versuche es erneut.',
+        ],
+        'invalid_fields' => [
+            'en' => 'Enter a name, a valid email address, and a message within the field limits.',
+            'de' => 'Gib einen Namen, eine gültige E-Mail-Adresse und eine Nachricht innerhalb der Feldgrenzen ein.',
+        ],
+        'payload_too_large' => [
+            'en' => 'The submission is too large.',
+            'de' => 'Die Anfrage ist zu groß.',
+        ],
+    ];
+
+    $title = $locale === 'de' ? 'Sproutsite-Formulartest' : 'Sproutsite form test';
+    $message = $messages[$code][$locale];
+    http_response_code($status);
+    header('Content-Type: text/html; charset=utf-8');
+    header("Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    echo <<<HTML
+<!doctype html>
+<html lang="$locale">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>$title</title>
+</head>
+<body>
+    <main>
+        <h1>$title</h1>
+        <p>$message</p>
+    </main>
+</body>
+</html>
+HTML;
+    exit;
+}
+
+function validText(mixed $value, int $limit): bool
+{
+    return is_string($value)
+        && strlen($value) <= $limit
+        && preg_match('/\S/u', $value) === 1
+        && !str_contains($value, "\0");
+}
+
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+$method = $_SERVER['REQUEST_METHOD'] ?? '';
+if ($path !== '/contact' && $path !== '/healthz') {
+    jsonResponse(404, ['error' => 'not_found']);
+}
+
+$key = getenv('CONTACT_TEST_KEY');
+$configured = is_string($key) && preg_match('/\A[a-f0-9]{64}\z/', $key) === 1;
+
+if ($path === '/healthz') {
+    if ($method !== 'GET') {
+        header('Allow: GET');
+        jsonResponse(405, ['error' => 'method_not_allowed']);
+    }
+    jsonResponse($configured ? 200 : 503, ['status' => $configured ? 'ok' : 'unavailable']);
+}
+
+if ($method !== 'POST') {
+    header('Allow: POST');
+    jsonResponse(405, ['error' => 'method_not_allowed']);
+}
+if (!$configured) {
+    jsonResponse(503, ['error' => 'unavailable']);
+}
+
+$contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0]));
+$html = $contentType === 'application/x-www-form-urlencoded';
+if (!$html && $contentType !== 'application/json') {
+    jsonResponse(415, ['error' => 'unsupported_media_type']);
+}
+
+if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > MAX_BODY_BYTES) {
+    contactResponse(413, 'payload_too_large', 'en', $html);
+}
+$raw = file_get_contents('php://input', false, null, 0, MAX_BODY_BYTES + 1);
+if ($raw === false) {
+    jsonResponse(400, ['error' => 'invalid_body']);
+}
+if (strlen($raw) > MAX_BODY_BYTES) {
+    contactResponse(413, 'payload_too_large', 'en', $html);
+}
+
+if ($html) {
+    parse_str($raw, $data);
+} else {
+    try {
+        $decoded = json_decode($raw, false, 8, JSON_THROW_ON_ERROR);
+    } catch (JsonException) {
+        jsonResponse(400, ['error' => 'invalid_json']);
+    }
+    if (!$decoded instanceof stdClass) {
+        jsonResponse(400, ['error' => 'invalid_json']);
+    }
+    $data = (array) $decoded;
+}
+
+$locale = ($data['locale'] ?? null) === 'de' ? 'de' : 'en';
+$authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+$providedKey = $html ? ($data['test_key'] ?? null) : null;
+if ($authorization !== '') {
+    $providedKey = preg_match('/\ABearer ([a-f0-9]{64})\z/i', $authorization, $matches) === 1
+        ? $matches[1]
+        : null;
+}
+if (!is_string($providedKey) || !hash_equals($key, $providedKey)) {
+    if (!$html) {
+        header('WWW-Authenticate: Bearer');
+    }
+    contactResponse(401, 'unauthorized', $locale, $html);
+}
+
+$name = $data['name'] ?? null;
+$email = $data['email'] ?? null;
+$message = $data['message'] ?? null;
+if (!validText($name, 120)
+    || !validText($email, 254)
+    || filter_var($email, FILTER_VALIDATE_EMAIL) === false
+    || !validText($message, 4000)
+    || !in_array($data['locale'] ?? 'en', ['en', 'de'], true)
+) {
+    contactResponse(422, 'invalid_fields', $locale, $html);
+}
+
+contactResponse(200, 'accepted', $locale, $html);

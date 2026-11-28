@@ -1,0 +1,7 @@
+services:
+  api:
+    build: .
+    image: sproutsite-api:local
+    init: true
+    environment:
+      CONTACT_TEST_KEY: "${CONTACT_TEST_KEY:?Set CONTACT_TEST_KEY in .env}"
