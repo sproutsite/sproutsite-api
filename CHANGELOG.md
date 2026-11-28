@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-28
+
 ### Added
 
 - Include the running API version in JSON responses and the `X-Sproutsite-API-Version` response header.
