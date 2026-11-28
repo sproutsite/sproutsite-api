@@ -39,7 +39,7 @@ function request(
         throw new RuntimeException("$method $url expected $expectedStatus, got {$responseHeaders[0]}.");
     }
     echo "PASS $method $url $expectedStatus\n";
-    return [$data, implode("\n", $responseHeaders)];
+    return [$data, $responseHeaders];
 }
 
 function expectContains(string $value, string $expected): void
@@ -47,6 +47,17 @@ function expectContains(string $value, string $expected): void
     if (!str_contains($value, $expected)) {
         throw new RuntimeException("Expected response to contain $expected.");
     }
+}
+
+function expectHeader(array $headers, string $name, string $value): void
+{
+    foreach ($headers as $header) {
+        [$field, $content] = array_pad(explode(':', $header, 2), 2, '');
+        if (strcasecmp($field, $name) === 0 && trim($content) === $value) {
+            return;
+        }
+    }
+    throw new RuntimeException("Expected response header $name: $value.");
 }
 
 $fields = [
@@ -73,17 +84,17 @@ if (!in_array('--public', $argv, true)) {
 }
 
 [, $headers] = request("$base/contact", 'POST', 401, json_encode($fields), $json);
-expectContains($headers, 'WWW-Authenticate: Bearer');
+expectHeader($headers, 'WWW-Authenticate', 'Bearer');
 [$accepted, $headers] = request("$base/contact", 'POST', 200, json_encode($fields), $authorized);
 expectContains($accepted, '{"status":"accepted","mode":"test","locale":"en"}');
-expectContains($headers, 'Cache-Control: no-store');
+expectHeader($headers, 'Cache-Control', 'no-store');
 expectContains(request("$base/contact", 'POST', 422, json_encode([...$fields, 'email' => 'invalid']), $authorized)[0], 'invalid_fields');
 [$html, $headers] = request("$base/contact", 'POST', 200, http_build_query([
     ...$fields, 'locale' => 'de', 'test_key' => $key,
 ]), $form);
 expectContains($html, 'lang="de"');
 expectContains($html, 'Test erfolgreich.');
-expectContains($headers, 'Content-Type: text/html');
+expectHeader($headers, 'Content-Type', 'text/html; charset=utf-8');
 foreach ([$key, $fields['email'], $fields['message']] as $privateValue) {
     if (str_contains($html, $privateValue) || str_contains($accepted, $privateValue)) {
         throw new RuntimeException('Test credentials or submitted values appeared in the response.');
