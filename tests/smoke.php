@@ -83,6 +83,9 @@ if (in_array('--test-endpoints', $argv, true)) {
 expectContains($landing, '<h1>Sproutsite API</h1>');
 expectContains($landing, 'https://api.sproutsite.dev/contact');
 expectHeader($landingHeaders, 'X-Content-Type-Options', 'nosniff');
+expectHeader($landingHeaders, 'Content-Type', 'text/html; charset=utf-8');
+expectApiVersion($landingHeaders);
+expectContains($landing, '<p>Version ' . trim(file_get_contents(dirname(__DIR__) . '/VERSION')) . '</p>');
 request("$base/assets/sproutsite-api.css", 'GET', 200);
 request("$base/assets/sproutsite-logo.svg", 'GET', 200);
 

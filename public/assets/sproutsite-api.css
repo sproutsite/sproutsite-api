@@ -136,6 +136,14 @@ nav a:hover {
     color: #0b1f3a;
 }
 
+.release p {
+    margin: 0;
+    padding-block: .875rem var(--section);
+    border-top: 1px solid #dce5ed;
+    color: #29415b;
+    font-size: .875rem;
+}
+
 :focus-visible {
     outline: 3px solid #0875c9;
     outline-offset: 4px;

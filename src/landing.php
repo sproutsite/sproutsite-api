@@ -32,5 +32,8 @@
             </nav>
         </section>
     </main>
+    <footer class="wrap release">
+        <p>Version <?= htmlspecialchars(SPROUTSITE_API_VERSION, ENT_QUOTES, 'UTF-8') ?></p>
+    </footer>
 </body>
 </html>

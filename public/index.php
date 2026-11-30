@@ -112,6 +112,18 @@ header('X-Sproutsite-API-Version: ' . SPROUTSITE_API_VERSION);
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
+
+if ($path === '/') {
+    if ($method !== 'GET' && $method !== 'HEAD') {
+        header('Allow: GET, HEAD');
+        jsonResponse(405, ['error' => 'method_not_allowed']);
+    }
+    header('Content-Type: text/html; charset=utf-8');
+    header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    require dirname(__DIR__) . '/src/landing.php';
+    exit;
+}
+
 $key = getenv('CONTACT_TEST_KEY');
 $configured = is_string($key) && preg_match('/\A[a-f0-9]{64}\z/', $key) === 1;
 configureApiCors(
