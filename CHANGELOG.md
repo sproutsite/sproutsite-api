@@ -7,6 +7,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-11-30
+
+### Added
+
+- Display the running API version on the landing page.
+
 ## [0.1.4] - 2026-11-30
 
 ### Added
