@@ -85,6 +85,42 @@ expectContains($html, 'image/png');
 expectApiVersion($headers);
 
 if (!$public) {
+    $inlineForm = [...$form, 'Accept: application/json'];
+    $inlineUpload = [...$multipart, 'Accept: application/json'];
+    $readInline = static function (array $response) use ($key): array {
+        [$body, $headers] = $response;
+        expectHeader($headers, 'Content-Type', 'application/json; charset=utf-8');
+        $data = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+        expectApiVersion($headers, $data);
+        if (str_contains($body, $key)) {
+            throw new RuntimeException('The test key appeared in an inline response.');
+        }
+        return $data;
+    };
+    $contact = $readInline($call("$base/contact", 'POST', 200, http_build_query([
+        'name' => 'Example Visitor',
+        'email' => 'visitor@example.test',
+        'message' => 'Synthetic inline contact test',
+        'test_key' => $key,
+    ]), $inlineForm));
+    $stored = $readInline($call("$base/test/values", 'POST', 201, http_build_query([
+        'value' => $value,
+        'test_key' => $key,
+    ]), $inlineForm));
+    $found = $readInline($call("$base/test/values/lookup", 'POST', 200, http_build_query([
+        'id' => $stored['id'],
+        'test_key' => $key,
+    ]), $inlineForm));
+    $uploaded = $readInline($call("$base/test/images", 'POST', 200, multipart(['test_key' => $key], $png), $inlineUpload));
+    if ($contact['mode'] !== 'test' || $found['value'] !== $value || $uploaded['mimeType'] !== 'image/png') {
+        throw new RuntimeException('Unexpected result from inline endpoints.');
+    }
+    $readInline($call("$base/test/values/lookup", 'POST', 422, http_build_query([
+        'id' => 'invalid',
+        'test_key' => $key,
+    ]), $inlineForm));
+    $readInline($call("$base/test/images", 'POST', 401, multipart([], $png), $inlineUpload));
+
     $call("$base/test/values/$id", 'GET', 401);
     $call("$base/test/values/" . bin2hex(random_bytes(16)), 'GET', 404, headers: $authorization);
     $call("$base/test/values", 'POST', 422, json_encode(['value' => ['unexpected']]), $json);

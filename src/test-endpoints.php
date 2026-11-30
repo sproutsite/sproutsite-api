@@ -83,9 +83,9 @@ HTML;
     exit;
 }
 
-function loadTestValueInput(string $contentType, bool $html): array
+function loadTestValueInput(string $contentType, bool $formEncoded, bool $html): array
 {
-    if (!$html && $contentType !== 'application/json') {
+    if (!$formEncoded && $contentType !== 'application/json') {
         testEndpointResponse(415, 'unsupported_media_type', false);
     }
     if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > MAX_BODY_BYTES) {
@@ -99,7 +99,7 @@ function loadTestValueInput(string $contentType, bool $html): array
         testEndpointResponse(413, 'payload_too_large', $html);
     }
 
-    if ($html) {
+    if ($formEncoded) {
         parse_str($contents, $data);
         return $data;
     }
@@ -115,13 +115,13 @@ function loadTestValueInput(string $contentType, bool $html): array
     return (array) $decoded;
 }
 
-function requireTestKey(array $data, bool $html, string $locale): void
+function requireTestKey(mixed $formKey, bool $html, string $locale): void
 {
     $key = getenv('CONTACT_TEST_KEY');
     if (!is_string($key) || preg_match('/\A[a-f0-9]{64}\z/', $key) !== 1) {
         testEndpointResponse(503, 'unavailable', $html, $locale);
     }
-    if (!authorizedTestRequest($key, $html ? ($data['test_key'] ?? null) : null)) {
+    if (!authorizedTestRequest($key, $formKey)) {
         if (!$html) {
             header('WWW-Authenticate: Bearer');
         }
@@ -156,14 +156,15 @@ function handleTestValues(string $path, string $method, string $contentType): ne
         header('Allow: ' . $allowedMethod);
         jsonResponse(405, ['error' => 'method_not_allowed']);
     }
-    $html = $method === 'POST' && $contentType === 'application/x-www-form-urlencoded';
-    if ($lookup && !$html) {
+    $formEncoded = $method === 'POST' && $contentType === 'application/x-www-form-urlencoded';
+    $html = !wantsJsonResponse() && $formEncoded;
+    if ($lookup && !$formEncoded) {
         jsonResponse(415, ['error' => 'unsupported_media_type']);
     }
 
-    $data = $method === 'POST' ? loadTestValueInput($contentType, $html) : [];
+    $data = $method === 'POST' ? loadTestValueInput($contentType, $formEncoded, $html) : [];
     $locale = ($data['locale'] ?? null) === 'de' ? 'de' : 'en';
-    requireTestKey($data, $html, $locale);
+    requireTestKey($formEncoded ? ($data['test_key'] ?? null) : null, $html, $locale);
     $locale = testRequestLocale($data, $html);
     if ($lookup) {
         $id = $data['id'] ?? null;
@@ -205,9 +206,7 @@ function handleTestImage(string $method, string $contentType): never
         jsonResponse(405, ['error' => 'method_not_allowed']);
     }
 
-    $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
-    $html = preg_match('~(?:^|,)\s*application/json\s*(?:;[^,]*)?(?:,|$)~i', $accept) !== 1
-        && !isset($_SERVER['HTTP_AUTHORIZATION']);
+    $html = !wantsJsonResponse() && !isset($_SERVER['HTTP_AUTHORIZATION']);
     if ($contentType !== 'multipart/form-data') {
         testEndpointResponse(415, 'unsupported_media_type', $html);
     }
@@ -215,7 +214,7 @@ function handleTestImage(string $method, string $contentType): never
         testEndpointResponse(413, 'payload_too_large', $html);
     }
     if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
-        requireTestKey([], $html, 'en');
+        requireTestKey(null, $html, 'en');
     }
 
     try {
@@ -230,7 +229,7 @@ function handleTestImage(string $method, string $contentType): never
     }
 
     $locale = ($data['locale'] ?? null) === 'de' ? 'de' : 'en';
-    requireTestKey($data, $html, $locale);
+    requireTestKey($data['test_key'] ?? null, $html, $locale);
     $locale = testRequestLocale($data, $html);
     $file = $files['image'] ?? [];
     if (in_array($file['error'] ?? null, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {

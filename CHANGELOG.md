@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Return JSON when native form submissions request it via the Accept header.
+
 ## [0.1.3] - 2026-11-28
 
 ### Added

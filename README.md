@@ -58,6 +58,10 @@ Set `method="post"` and `action="https://api.sproutsite.dev/contact"`. Use input
 
 A native form can submit across origins. The page that contains the form controls its destinations through the CSP `form-action` directive. The API cannot change that policy.
 
+### Inline JSON responses
+
+Send `Accept: application/json` to return JSON for the same native form body, including the POST to `/test/values/lookup`. Keep URL-encoded fields for contact and values and use multipart for images. The server-side proxy can pass `test_key` in the form body while the response contains only the result or error code. A standard browser form submission still returns the HTML response page.
+
 ### Browser origins and CORS
 
 The PHP API applies CORS to the declared contact, image, and value test endpoints. A valid Bearer token or an accepted `test_key` form field lets browser clients read the response from any HTTP or HTTPS origin, including `http://localhost:4321`. For requests without a valid key, the origin must match an entry in `API_ALLOWED_ORIGINS` exactly to receive the CORS response header. The default is `https://sproutsite.dev`. To allow additional deployed website origins, list them in the API server's private `.env` without a trailing slash:

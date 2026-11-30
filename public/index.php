@@ -74,6 +74,12 @@ function validText(mixed $value, int $limit): bool
         && !str_contains($value, "\0");
 }
 
+function wantsJsonResponse(): bool
+{
+    header('Vary: Accept', false);
+    return preg_match('~(?:^|,)\s*application/json\s*(?:;[^,]*)?(?:,|$)~i', $_SERVER['HTTP_ACCEPT'] ?? '') === 1;
+}
+
 function authorizedTestRequest(string $key, mixed $formKey): bool
 {
     $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
@@ -142,8 +148,9 @@ if (!$configured) {
 }
 
 $contentType = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0]));
-$html = $contentType === 'application/x-www-form-urlencoded';
-if (!$html && $contentType !== 'application/json') {
+$formEncoded = $contentType === 'application/x-www-form-urlencoded';
+$html = !wantsJsonResponse() && $formEncoded;
+if (!$formEncoded && $contentType !== 'application/json') {
     jsonResponse(415, ['error' => 'unsupported_media_type']);
 }
 
@@ -158,7 +165,7 @@ if (strlen($raw) > MAX_BODY_BYTES) {
     contactResponse(413, 'payload_too_large', 'en', $html);
 }
 
-if ($html) {
+if ($formEncoded) {
     parse_str($raw, $data);
 } else {
     try {
@@ -173,7 +180,7 @@ if ($html) {
 }
 
 $locale = ($data['locale'] ?? null) === 'de' ? 'de' : 'en';
-if (!authorizedTestRequest($key, $html ? ($data['test_key'] ?? null) : null)) {
+if (!authorizedTestRequest($key, $formEncoded ? ($data['test_key'] ?? null) : null)) {
     if (!$html) {
         header('WWW-Authenticate: Bearer');
     }
