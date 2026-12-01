@@ -7,6 +7,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-01
+
+### Added
+
+- Send contact form submissions through authenticated SMTP using a separate `FORM_KEY`, a configured recipient, and the visitor's address as Reply-To.
+
+### Changed
+
+- Use `FORM_TEST_KEY` for all test endpoints and continue to accept `CONTACT_TEST_KEY` as a fallback.
+
 ## [0.1.5] - 2026-11-30
 
 ### Added
