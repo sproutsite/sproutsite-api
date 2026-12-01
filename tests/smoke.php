@@ -3,12 +3,20 @@
 declare(strict_types=1);
 
 $base = rtrim($argv[1] ?? 'http://127.0.0.1:8080', '/');
-$key = getenv('CONTACT_TEST_KEY');
-if ($key === false && is_file(__DIR__ . '/../.env')) {
-    $key = parse_ini_file(__DIR__ . '/../.env', false, INI_SCANNER_RAW)['CONTACT_TEST_KEY'] ?? '';
+$envFile = __DIR__ . '/../.env';
+$local = is_file($envFile) ? parse_ini_file($envFile, false, INI_SCANNER_RAW) : [];
+$key = getenv('FORM_TEST_KEY');
+if ($key === false || $key === '') {
+    $key = $local['FORM_TEST_KEY'] ?? '';
+}
+if ($key === '') {
+    $key = getenv('CONTACT_TEST_KEY');
+    if ($key === false || $key === '') {
+        $key = $local['CONTACT_TEST_KEY'] ?? '';
+    }
 }
 if (!is_string($key) || preg_match('/\A[a-f0-9]{64}\z/', $key) !== 1) {
-    fwrite(STDERR, "Set CONTACT_TEST_KEY or create .env before running this test.\n");
+    fwrite(STDERR, "Set FORM_TEST_KEY or create .env before running this test.\n");
     exit(1);
 }
 

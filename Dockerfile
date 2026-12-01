@@ -1,4 +1,15 @@
-FROM php:8.5-apache-bookworm
+FROM php:8.5-apache-bookworm AS php-base
+
+FROM php-base AS dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends unzip \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=composer/composer:2-bin /composer /usr/local/bin/composer
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist --classmap-authoritative
+
+FROM php-base
+COPY --from=dependencies /app/vendor/ /var/www/vendor/
 
 COPY docker/api.ini /usr/local/etc/php/conf.d/sproutsite.ini
 COPY docker/api.conf /etc/apache2/conf-available/sproutsite.conf

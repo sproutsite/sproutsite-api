@@ -8,7 +8,7 @@ services:
       traefik.docker.network: traefik-public
       traefik.http.routers.sproutsite-api.rule: >-
         Host(`api.sproutsite.dev`) &&
-        (Path(`/contact`) || Path(`/test/images`) || Path(`/test/values`) ||
+        (Path(`/contact`) || Path(`/contact/send`) || Path(`/test/images`) || Path(`/test/values`) ||
          Path(`/test/values/lookup`) || PathRegexp(`^/test/values/[a-f0-9]{32}$`))
       traefik.http.routers.sproutsite-api.entrypoints: websecure
       traefik.http.routers.sproutsite-api.tls: "true"

@@ -5,7 +5,15 @@ services:
     init: true
     environment:
       API_ALLOWED_ORIGINS: "${API_ALLOWED_ORIGINS-https://sproutsite.dev}"
-      CONTACT_TEST_KEY: "${CONTACT_TEST_KEY:?Set CONTACT_TEST_KEY in .env}"
+      FORM_TEST_KEY: "${FORM_TEST_KEY:-${CONTACT_TEST_KEY:?Set FORM_TEST_KEY in .env}}"
+      FORM_KEY: "${FORM_KEY:-}"
+      CONTACT_MAIL_TO: "${CONTACT_MAIL_TO:-}"
+      CONTACT_MAIL_FROM: "${CONTACT_MAIL_FROM:-}"
+      CONTACT_SMTP_HOST: "${CONTACT_SMTP_HOST:-}"
+      CONTACT_SMTP_PORT: "${CONTACT_SMTP_PORT:-587}"
+      CONTACT_SMTP_ENCRYPTION: "${CONTACT_SMTP_ENCRYPTION:-starttls}"
+      CONTACT_SMTP_USER: "${CONTACT_SMTP_USER:-}"
+      CONTACT_SMTP_PASSWORD: "${CONTACT_SMTP_PASSWORD:-}"
     volumes:
       - test-data:/var/lib/sproutsite-api
 

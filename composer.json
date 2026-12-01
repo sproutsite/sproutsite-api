@@ -1,0 +1,10 @@
+{
+    "name": "sproutsite/sproutsite-api",
+    "license": "Apache-2.0",
+    "require": {
+        "php": ">=8.4",
+        "ext-openssl": "*",
+        "phpmailer/phpmailer": "^7.0"
+    },
+    "description": "Form endpoints for static Sproutsite websites."
+}

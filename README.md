@@ -1,17 +1,19 @@
 # Sproutsite API
 
-A small PHP service for testing forms on static Sproutsite websites. Deploy it independently of the website. The service validates contact submissions and image uploads, and lets you store and retrieve temporary test values. Use synthetic data for these tests.
+A PHP service for contact email and form testing on static Sproutsite websites. Deploy it independently of the website. The service validates contact submissions and image uploads, and lets you store and retrieve temporary test values. Use synthetic data for these tests.
 
 ## Start locally
 
 Requirements: Docker with the Compose plugin, OpenSSL to generate a test key, and PHP CLI 8.4+ if you want to run the HTTP smoke test on your host. The container uses the official PHP 8.5 Apache image.
 
-Copy `.env.dist` to `.env` with restricted file permissions and set `CONTACT_TEST_KEY` to the output of `openssl rand -hex 32`. Use a separate key for each environment. The key must contain 64 lowercase hexadecimal characters. Keep it in the ignored `.env` file or inject it through your deployment environment. Use synthetic form data.
+Copy `.env.dist` to `.env` with restricted file permissions and set `FORM_TEST_KEY` to the output of `openssl rand -hex 32`. Use a separate key for each environment. The key must contain 64 lowercase hexadecimal characters. Keep it in the ignored `.env` file or inject it through your deployment environment. Use synthetic form data.
+
+Existing installations can still use `CONTACT_TEST_KEY`. A nonempty `FORM_TEST_KEY` takes precedence.
 
 ```sh
 (umask 077 && cp -n .env.dist .env)
 openssl rand -hex 32
-# Edit .env and set CONTACT_TEST_KEY to the generated value.
+# Edit .env and set FORM_TEST_KEY to the generated value.
 docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait
 curl --fail http://127.0.0.1:8080/healthz
 php tests/smoke.php
@@ -44,10 +46,10 @@ Send JSON and use `Authorization: Bearer …`. For a local example, set the shel
 ```sh
 . ./.env
 curl --fail-with-body http://127.0.0.1:8080/contact \
-  -H "Authorization: Bearer ${CONTACT_TEST_KEY}" \
+  -H "Authorization: Bearer ${FORM_TEST_KEY}" \
   -H 'Content-Type: application/json' \
   --data '{"name":"Example Visitor","email":"visitor@example.test","message":"Synthetic form test","locale":"en"}'
-unset CONTACT_TEST_KEY
+unset FORM_TEST_KEY
 ```
 
 A valid request returns `200` with `status: "accepted"`, `mode: "test"`, the selected locale, and the running API version. Errors use an `error` code. Expect `401` for a missing or invalid key, `422` for invalid fields, `400` for malformed JSON, `415` for other media types, and `413` for an oversized body. Apache can generate its own `413` response. Traefik can return `429` when the rate limit is reached.
@@ -78,9 +80,30 @@ For the live Showcase at `sproutsite.dev`, update the website's Nginx CSP to inc
 
 [Fetch CORS protocol](https://fetch.spec.whatwg.org/#http-cors-protocol) · [CSP form-action](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/form-action)
 
+## Send contact email
+
+`POST /contact/send` accepts `name`, `email`, `message`, and optional `locale` (`en` or `de`). Use the separate `FORM_KEY` as a Bearer token from a server-side proxy. Send JSON for a JSON response, or submit URL-encoded fields for an HTML response. URL-encoded callers can request JSON with `Accept: application/json`. A `200` with `status: "sent"` confirms that the SMTP server accepted the message. Invalid input returns `422`, missing configuration returns `503`, and an SMTP failure returns `502`. The API does not queue or automatically retry contact email.
+
+Set these variables in the API deployment's private `.env` file:
+
+| Variable | Value |
+|---|---|
+| `FORM_KEY` | Generate with `openssl rand -hex 32`. Use a different value from `FORM_TEST_KEY` and the same value in the form proxy. |
+| `CONTACT_MAIL_TO` | Fixed destination mailbox. |
+| `CONTACT_MAIL_FROM` | Address authorized by the SMTP server to send mail. |
+| `CONTACT_SMTP_HOST` | SMTP server hostname. |
+| `CONTACT_SMTP_PORT` | SMTP submission port. Defaults to `587`. |
+| `CONTACT_SMTP_ENCRYPTION` | `starttls` (default) or `smtps` (typically port 465). |
+| `CONTACT_SMTP_USER` | SMTP account name. |
+| `CONTACT_SMTP_PASSWORD` | SMTP account password. |
+
+The browser submits to the website's same-origin form proxy. The proxy supplies the API token. The live endpoint does not enable CORS or accept the test token. The API uses the visitor's validated address as `Reply-To` and delivers only to `CONTACT_MAIL_TO`. The website can use the regular email address as a separate fallback contact method.
+
+The Docker build installs the locked PHPMailer dependency. For local PHP outside Docker, run `composer install`. For a live deployment, rebuild the API image and ensure the active Traefik overlay routes `/contact/send`. Set up the website's path and rate limit before exposing the contact form. Use a separate SMTP test mailbox or a local SMTP test server for integration testing.
+
 ## Test storage and image uploads
 
-Use the same `CONTACT_TEST_KEY` as for contact submissions. API clients put it in the `Authorization: Bearer …` header. In a native HTML form the tester enters it manually in a field named `test_key`. The key and payload belong in the header or POST body. HTML responses support `locale=en` and `locale=de`. Every test response uses `Cache-Control: no-store`.
+Use the same `FORM_TEST_KEY` as for contact submissions. API clients put it in the `Authorization: Bearer …` header. In a native HTML form the tester enters it manually in a field named `test_key`. The key and payload belong in the header or POST body. HTML responses support `locale=en` and `locale=de`. Every test response uses `Cache-Control: no-store`.
 
 ### Save and retrieve a value
 
@@ -95,13 +118,13 @@ Values must contain text and fit in 4,000 UTF-8 bytes. IDs are 32 lowercase hexa
 . ./.env
 base=http://127.0.0.1:8080
 curl --fail-with-body "$base/test/values" \
-  -H "Authorization: Bearer ${CONTACT_TEST_KEY}" \
+  -H "Authorization: Bearer ${FORM_TEST_KEY}" \
   -H 'Content-Type: application/json' \
   --data '{"value":"A synthetic Sproutsite test value"}'
 # Replace ID with the id returned above.
 curl --fail-with-body "$base/test/values/ID" \
-  -H "Authorization: Bearer ${CONTACT_TEST_KEY}"
-unset CONTACT_TEST_KEY
+  -H "Authorization: Bearer ${FORM_TEST_KEY}"
+unset FORM_TEST_KEY
 ```
 
 ### Validate one image
@@ -116,10 +139,10 @@ Use `415` to identify an unsupported request format, `400` for a malformed multi
 ```sh
 . ./.env
 curl --fail-with-body http://127.0.0.1:8080/test/images \
-  -H "Authorization: Bearer ${CONTACT_TEST_KEY}" \
+  -H "Authorization: Bearer ${FORM_TEST_KEY}" \
   -H 'Accept: application/json' \
   -F 'image=@example.png'
-unset CONTACT_TEST_KEY
+unset FORM_TEST_KEY
 ```
 
 Run the local round-trip and upload checks with `php tests/smoke.php http://127.0.0.1:8080 --test-endpoints`. For the public check, use `php tests/smoke.php https://api.sproutsite.dev --public --test-endpoints`. The public test spaces out requests to stay within the proxy rate limit.

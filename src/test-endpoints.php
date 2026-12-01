@@ -117,7 +117,7 @@ function loadTestValueInput(string $contentType, bool $formEncoded, bool $html):
 
 function requireTestKey(mixed $formKey, bool $html, string $locale): void
 {
-    $key = getenv('CONTACT_TEST_KEY');
+    $key = formTestKey();
     if (!is_string($key) || preg_match('/\A[a-f0-9]{64}\z/', $key) !== 1) {
         testEndpointResponse(503, 'unavailable', $html, $locale);
     }

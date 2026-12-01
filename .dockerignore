@@ -1,5 +1,7 @@
 **
 !VERSION
+!composer.json
+!composer.lock
 !LICENSE
 !src/
 !src/*.php
