@@ -1,14 +1,32 @@
 # Sproutsite API
 
-A PHP service for contact email and form testing on static Sproutsite websites. Deploy it independently of the website. The service validates contact submissions and image uploads, and lets you store and retrieve temporary test values. Use synthetic data for these tests.
+[![License](https://img.shields.io/github/license/sproutsite/sproutsite-api)](https://github.com/sproutsite/sproutsite-api/blob/main/LICENSE)
+[![Version](https://img.shields.io/github/v/tag/sproutsite/sproutsite-api?label=version)](https://github.com/sproutsite/sproutsite-api/blob/main/CHANGELOG.md)
+[![Documentation](https://img.shields.io/badge/docs-sproutsite.dev-0875C9)](https://sproutsite.dev/documentation/getting-started/your-website/forms/)
+
+**The form backend behind sproutsite.dev**
+
+Sproutsite API is a small PHP service for [Sproutsite](https://sproutsite.dev), the Agent-first Static CMS for Astro and TypeScript. Static websites have no server code, so their forms need an endpoint somewhere else. This service is that endpoint for sproutsite.dev: it sends the contact page's messages by email and provides test endpoints for the [Forms Showcase](https://sproutsite.dev/showcase/forms/), where you can try contact forms, image uploads and storing and retrieving values.
+
+Your own Sproutsite website does not need this service. Connect your forms to any endpoint or form service you choose; see [Forms](https://sproutsite.dev/documentation/getting-started/your-website/forms/). Use this repository as a working example or run your own instance.
+
+[Website](https://sproutsite.dev) · [Forms guide](https://sproutsite.dev/documentation/getting-started/your-website/forms/) · [Forms Showcase](https://sproutsite.dev/showcase/forms/) · [Release notes](https://github.com/sproutsite/sproutsite-api/blob/main/CHANGELOG.md)
+
+## What it does
+
+| Endpoint                                                 | Purpose                                                                         |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `POST /contact/send`                                     | Sends a contact message over SMTP to one fixed mailbox.                         |
+| `POST /contact`                                          | Validates a test contact submission and discards it.                            |
+| `POST /test/images`                                      | Checks a JPEG, PNG or WebP upload and returns its type, size and dimensions.    |
+| `POST /test/values`, `GET /test/values/{id}`, `POST /test/values/lookup` | Stores a text value for 24 hours and returns it again.          |
+| `GET /`                                                  | A landing page with request examples, at [api.sproutsite.dev](https://api.sproutsite.dev/). |
+
+The endpoints answer native HTML forms with a short English or German result page and API clients with JSON. Test endpoints need a test key; contact email needs a separate key that only the website's server knows. Request formats, status codes and CORS rules are in the [API reference](https://github.com/sproutsite/sproutsite-api/blob/main/docs/api-reference.md).
 
 ## Start locally
 
-Requirements: Docker with the Compose plugin, OpenSSL to generate a test key, and PHP CLI 8.4+ if you want to run the HTTP smoke test on your host. The container uses the official PHP 8.5 Apache image.
-
-Copy `.env.dist` to `.env` with restricted file permissions and set `FORM_TEST_KEY` to the output of `openssl rand -hex 32`. Use a separate key for each environment. The key must contain 64 lowercase hexadecimal characters. Keep it in the ignored `.env` file or inject it through your deployment environment. Use synthetic form data.
-
-Existing installations can still use `CONTACT_TEST_KEY`. A nonempty `FORM_TEST_KEY` takes precedence.
+You need Docker with the Compose plugin and OpenSSL. For the smoke test on your machine you also need PHP CLI 8.4 or newer; the container uses PHP 8.5.
 
 ```sh
 (umask 077 && cp -n .env.dist .env)
@@ -19,186 +37,50 @@ curl --fail http://127.0.0.1:8080/healthz
 php tests/smoke.php
 ```
 
-The local override binds only to loopback. Change `API_PORT` in `.env` if port 8080 is in use, then pass the matching URL to `tests/smoke.php`. Stop the local service with `docker compose -f compose.yaml -f compose.local.yaml down`.
-
-## Endpoints and request formats
-
-| Method | Path | Behavior |
-| --- | --- | --- |
-| `GET` | `/healthz` | Returns `200` with `status: "ok"` when the test key is configured correctly, or `503` otherwise. Available locally and inside the container. |
-| `GET` or `HEAD` | `/` | Serves the public landing page with the contact test URL and request examples. |
-| `POST` | `/contact` | Validates a contact form and discards the submission. |
-| `POST` | `/test/values` | Stores a text value and returns its ID and expiration. |
-| `GET` | `/test/values/{id}` | Retrieves the stored value as JSON. |
-| `POST` | `/test/values/lookup` | Retrieves the stored value on an HTML result page. |
-| `POST` | `/test/images` | Validates a JPEG, PNG, or WebP upload and returns its metadata. |
-
-API responses generated by PHP include the `X-Sproutsite-API-Version` header. JSON responses also include a `version` field. Both use the version in `VERSION` from the running image. Responses generated by Apache or Traefik, including proxy rate limits, follow the server's own format.
-
-The contact endpoint accepts the fields below. The separate [test endpoints](#test-storage-and-image-uploads) use the same key.
-
-A test submission contains `name`, `email`, and `message` as nonempty strings, limited to 120, 254, and 4,000 UTF-8 bytes respectively. Email must be a valid address. Set `locale` to `en` (default) or `de`. The entire request body may contain up to 16 KiB.
-
-### API client
-
-Send JSON and use `Authorization: Bearer …`. For a local example, set the shell variable from your trusted `.env` and use a test address.
-
-```sh
-. ./.env
-curl --fail-with-body http://127.0.0.1:8080/contact \
-  -H "Authorization: Bearer ${FORM_TEST_KEY}" \
-  -H 'Content-Type: application/json' \
-  --data '{"name":"Example Visitor","email":"visitor@example.test","message":"Synthetic form test","locale":"en"}'
-unset FORM_TEST_KEY
-```
-
-A valid request returns `200` with `status: "accepted"`, `mode: "test"`, the selected locale, and the running API version. Errors use an `error` code. Expect `401` for a missing or invalid key, `422` for invalid fields, `400` for malformed JSON, `415` for other media types, and `413` for an oversized body. Apache can generate its own `413` response. Traefik can return `429` when the rate limit is reached.
-
-### Native HTML form
-
-Set `method="post"` and `action="https://api.sproutsite.dev/contact"`. Use inputs named `name`, `email`, `message`, and optionally `locale`. Add a password field named `test_key` that an authorized tester fills manually. Keep the key out of HTML, JavaScript, URLs, committed files, and screenshots. The endpoint returns a short localized HTML confirmation or error page. A successful result confirms validation only.
-
-A native form can submit across origins. The page that contains the form controls its destinations through the CSP `form-action` directive. The API cannot change that policy.
-
-### Inline JSON responses
-
-Send `Accept: application/json` to return JSON for the same native form body, including the POST to `/test/values/lookup`. Keep URL-encoded fields for contact and values and use multipart for images. The server-side proxy can pass `test_key` in the form body while the response contains only the result or error code. A standard browser form submission still returns the HTML response page.
-
-### Browser origins and CORS
-
-The PHP API applies CORS to the declared contact, image, and value test endpoints. A valid Bearer token or an accepted `test_key` form field lets browser clients read the response from any HTTP or HTTPS origin, including `http://localhost:4321`. For requests without a valid key, the origin must match an entry in `API_ALLOWED_ORIGINS` exactly to receive the CORS response header. The default is `https://sproutsite.dev`. To allow additional deployed website origins, list them in the API server's private `.env` without a trailing slash:
-
-```dotenv
-API_ALLOWED_ORIGINS=https://sproutsite.dev,https://www.sproutsite.dev
-```
-
-The test endpoints still require the key for all origins. Keep it out of browser bundles and public configuration. CORS controls what a browser can read. A public endpoint needs its own validation and abuse controls because a CLI client can choose any Origin header. CLI requests without an Origin header continue to use the same authentication and response contract.
-
-A browser sends an unauthenticated `OPTIONS` preflight before a cross-origin request with an Authorization header. The API permits that preflight for the methods used by the test endpoints and for the Authorization and Content-Type headers. The actual request must supply a valid test key before an unlisted origin can read the response. The API exposes `X-Sproutsite-API-Version` and `Location` to allowed browser clients.
-
-For the live Showcase at `sproutsite.dev`, update the website's Nginx CSP to include `https://api.sproutsite.dev` in the existing `form-action` directive. Preserve the rest of that policy. If you later use browser-side `fetch()`, also allow the API origin in the website's `connect-src`. The API's own CSP continues to protect its HTML response pages.
-
-[Fetch CORS protocol](https://fetch.spec.whatwg.org/#http-cors-protocol) · [CSP form-action](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/form-action)
+`FORM_TEST_KEY` must be 64 lowercase hexadecimal characters; use a separate key for each environment and keep it in the ignored `.env`. Existing installations can still use `CONTACT_TEST_KEY`; a nonempty `FORM_TEST_KEY` takes precedence. The local service listens only on loopback; change `API_PORT` in `.env` if port 8080 is in use and pass the matching URL to `tests/smoke.php`. Stop it with `docker compose -f compose.yaml -f compose.local.yaml down`. Use synthetic data for all tests.
 
 ## Send contact email
 
-`POST /contact/send` accepts `name`, `email`, `message`, and optional `locale` (`en` or `de`). Use the separate `FORM_KEY` as a Bearer token from a server-side proxy. Send JSON for a JSON response, or submit URL-encoded fields for an HTML response. URL-encoded callers can request JSON with `Accept: application/json`. A `200` with `status: "sent"` confirms that the SMTP server accepted the message. Invalid input returns `422`, missing configuration returns `503`, and an SMTP failure returns `502`. The API does not queue or automatically retry contact email.
+`POST /contact/send` accepts `name`, `email`, `message` and an optional `locale` (`en` or `de`). A server-side form proxy on the website sends them with the `FORM_KEY` as Bearer token; the browser never sees the key. A `200` with `status: "sent"` means the SMTP server accepted the message. Invalid input returns `422`, missing configuration `503` and an SMTP failure `502`. The API does not queue or retry messages.
 
-Set these variables in the API deployment's private `.env` file:
+Set these variables in the API's private `.env`:
 
-| Variable | Value |
-|---|---|
-| `FORM_KEY` | Generate with `openssl rand -hex 32`. Use a different value from `FORM_TEST_KEY` and the same value in the form proxy. |
-| `CONTACT_MAIL_TO` | Fixed destination mailbox. |
-| `CONTACT_MAIL_FROM` | Address authorized by the SMTP server to send mail. |
-| `CONTACT_SMTP_HOST` | SMTP server hostname. |
-| `CONTACT_SMTP_PORT` | SMTP submission port. Defaults to `587`. |
-| `CONTACT_SMTP_ENCRYPTION` | `starttls` (default) or `smtps` (typically port 465). |
-| `CONTACT_SMTP_USER` | SMTP account name. |
-| `CONTACT_SMTP_PASSWORD` | SMTP account password. |
+| Variable                  | Value                                                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `FORM_KEY`                | Generate with `openssl rand -hex 32`. Different from `FORM_TEST_KEY`; the same value in the form proxy.   |
+| `CONTACT_MAIL_TO`         | Fixed destination mailbox.                                                                                |
+| `CONTACT_MAIL_FROM`       | Address the SMTP server allows as sender.                                                                 |
+| `CONTACT_SMTP_HOST`       | SMTP server hostname.                                                                                     |
+| `CONTACT_SMTP_PORT`       | SMTP submission port. Defaults to `587`.                                                                  |
+| `CONTACT_SMTP_ENCRYPTION` | `starttls` (default) or `smtps` (typically port 465).                                                     |
+| `CONTACT_SMTP_USER`       | SMTP account name.                                                                                        |
+| `CONTACT_SMTP_PASSWORD`   | SMTP account password.                                                                                    |
 
-The browser submits to the website's same-origin form proxy. The proxy supplies the API token. The live endpoint does not enable CORS or accept the test token. The API uses the visitor's validated address as `Reply-To` and delivers only to `CONTACT_MAIL_TO`. The website can use the regular email address as a separate fallback contact method.
+The API delivers only to `CONTACT_MAIL_TO` and puts the visitor's validated address in `Reply-To`. This endpoint does not enable CORS or accept the test key. Use a separate SMTP test mailbox or a local SMTP test server for integration tests. How sproutsite.dev connects its contact page is described in [Form submission](https://sproutsite.dev/documentation/getting-started/contributing/forms/).
 
-The Docker build installs the locked PHPMailer dependency. For local PHP outside Docker, run `composer install`. For a live deployment, rebuild the API image and ensure the active Traefik overlay routes `/contact/send`. Set up the website's path and rate limit before exposing the contact form. Use a separate SMTP test mailbox or a local SMTP test server for integration testing.
+## Deploy
 
-## Test storage and image uploads
+The service runs behind Traefik with no published host port. Traefik routes the landing page and its assets, and limits the contact and test endpoints to 10 requests per minute per client IP. [Operations](https://github.com/sproutsite/sproutsite-api/blob/main/docs/operations.md) covers deployment, the public smoke tests, key rotation, versioning and releases, and the landing page assets.
 
-Use the same `FORM_TEST_KEY` as for contact submissions. API clients put it in the `Authorization: Bearer …` header. In a native HTML form the tester enters it manually in a field named `test_key`. The key and payload belong in the header or POST body. HTML responses support `locale=en` and `locale=de`. Every test response uses `Cache-Control: no-store`.
+## Contributing
 
-### Save and retrieve a value
+| Command                                                                 | What it does                                                         |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `php tests/smoke.php`                                                   | Checks the landing page, health check and contact validation.        |
+| `php tests/smoke.php http://127.0.0.1:8080 --test-endpoints`            | Adds value storage and image upload round trips.                     |
+| `php tests/smoke.php http://127.0.0.1:8080 --cors`                      | Checks the browser-origin policy.                                    |
+| `php tests/smoke.php https://api.sproutsite.dev --public`               | Checks the deployed service; add `--test-endpoints` or `--cors` separately. |
 
-| Action | API client | Native HTML form |
-| --- | --- | --- |
-| Save | POST a JSON object with a `value` string to `/test/values`. A `201` response includes `id`, `expiresAt`, and a `Location` header for the retrieval URL. | POST URL-encoded fields `value`, `test_key`, and optionally `locale` to the same URL. Copy the ID from the HTML confirmation. |
-| Retrieve | Send GET to the returned `Location` with the Bearer header. The `200` JSON response adds the original `value`. | POST URL-encoded fields `id`, `test_key`, and optionally `locale` to `/test/values/lookup`. The `200` HTML page shows the value. |
+The public checks space out requests to stay within the rate limit. The Docker build installs the locked PHPMailer dependency; for PHP outside Docker, run `composer install`. [`VERSION`](https://github.com/sproutsite/sproutsite-api/blob/main/VERSION) holds the service version, and release steps are in [Operations](https://github.com/sproutsite/sproutsite-api/blob/main/docs/operations.md#versioning-and-releases).
 
-Values must contain text and fit in 4,000 UTF-8 bytes. IDs are 32 lowercase hexadecimal characters. Unknown or expired IDs return `404`. SQLite keeps up to 1,000 active records in the Compose `test-data` volume. Values expire after 24 hours and are deleted on the next authenticated storage request. A full store returns `503` until space is available. The volume survives container replacement and `docker compose down`. Use the same Compose project for updates to keep the existing data.
+## Related projects
 
-```sh
-. ./.env
-base=http://127.0.0.1:8080
-curl --fail-with-body "$base/test/values" \
-  -H "Authorization: Bearer ${FORM_TEST_KEY}" \
-  -H 'Content-Type: application/json' \
-  --data '{"value":"A synthetic Sproutsite test value"}'
-# Replace ID with the id returned above.
-curl --fail-with-body "$base/test/values/ID" \
-  -H "Authorization: Bearer ${FORM_TEST_KEY}"
-unset FORM_TEST_KEY
-```
-
-### Validate one image
-
-POST to `/test/images` with `multipart/form-data`. Use exactly one file field named `image`. The service checks the file signature and image header and accepts JPEG, PNG, and WebP up to 5 MiB. It returns `mimeType`, `sizeBytes`, `width`, and `height` on success and discards the temporary upload.
-
-- **API client:** Send the Bearer header and `Accept: application/json`. Set multipart form fields with your HTTP client. The file itself is sent as multipart data.
-- **Native HTML:** Use `method="post"` and `enctype="multipart/form-data"`. Add `image`, `test_key`, and optionally `locale` as form fields. The browser displays a localized HTML result.
-
-Use `415` to identify an unsupported request format, `400` for a malformed multipart body, `413` for a body or file over the size limit, and `422` for a missing or unsupported image. The whole upload request is limited to 5 MiB plus 64 KiB for multipart overhead. Contact and value submissions keep their 16 KiB body limit.
-
-```sh
-. ./.env
-curl --fail-with-body http://127.0.0.1:8080/test/images \
-  -H "Authorization: Bearer ${FORM_TEST_KEY}" \
-  -H 'Accept: application/json' \
-  -F 'image=@example.png'
-unset FORM_TEST_KEY
-```
-
-Run the local round-trip and upload checks with `php tests/smoke.php http://127.0.0.1:8080 --test-endpoints`. For the public check, use `php tests/smoke.php https://api.sproutsite.dev --public --test-endpoints`. The public test spaces out requests to stay within the proxy rate limit.
-
-## Deploy behind Traefik
-
-1. Point the DNS records for `api.sproutsite.dev` to your Traefik host. Put the checkout in a separate directory such as `~/containerized-server/docker/_own/api.sproutsite.dev`.
-2. Create a secret `.env` on that host as described above. The production overlay expects the external Docker network `traefik-public`, the HTTPS entrypoint `websecure`, and the certificate resolver `letsencryptresolver`. Match the values to your Traefik configuration.
-3. Validate the merged Compose model and build and start the service. Use the base and production files together.
-
-   ```sh
-   docker compose -f compose.yaml -f compose.production.yaml config --quiet
-   docker compose -f compose.yaml -f compose.production.yaml build --pull
-   docker compose -f compose.yaml -f compose.production.yaml up -d --wait
-   docker compose -f compose.yaml -f compose.production.yaml ps
-   ```
-
-4. Verify the public HTTPS endpoint with `php tests/smoke.php https://api.sproutsite.dev --public`. This checks the landing page, confirms that `/healthz` is private, and verifies valid, unauthorized, and invalid submissions. Allow the rate-limit bucket to refill before repeating the smoke test.
-
-Run `php tests/smoke.php https://api.sproutsite.dev --public --cors` in a separate rate-limit window to check the browser-origin policy. The same CORS suite can run locally with `php tests/smoke.php http://127.0.0.1:8080 --cors`.
-
-The production configuration publishes no host port. Traefik routes `/` and the landing page’s five exact asset paths for GET and HEAD. Requests to `/contact` and the declared `/test/` endpoints share a separate router with an average limit of 10 requests per minute per client IP and a burst of 5. This assumes Traefik receives connections directly. If you add another proxy in front of Traefik, review which client IP the limiter uses. The Docker overlay disables router access logging, and Apache disables its access log. Application responses do not include submitted values.
-
-To rotate the key, replace it in the host's `.env` and run the same production `up -d --wait` command. Share the new key with authorized testers over your usual secret-sharing channel.
-
-## Adding a real destination later
-
-Keep the website-facing `POST /contact` contract. The backend can map a validated submission to a fixed mailbox, create a ticket through a private API, or write an inquiry to a database with its own access and retention rules. Set destinations and credentials server-side. A production public form needs its own abuse controls and delivery/error behavior. A test key entered by a tester is unsuitable as a shared credential embedded in a public form.
-
-Add other endpoints when a specific workflow needs them. For example, use a dedicated route for quote requests, an authenticated route for reading stored inquiries, or a public read-only route for published availability. These routes are planned possibilities.
-
-## Versioning and releases
-
-[`VERSION`](VERSION) is the source of truth for the service version. Use Semantic Versioning and move the user-facing entries from `Unreleased` into a dated section in [`CHANGELOG.md`](CHANGELOG.md) when preparing a release. Keep a fresh `Unreleased` section for the next changes. The Git tag uses the exact value from `VERSION`, without a `v` prefix.
-
-Before releasing, build the image and run the local smoke test above. After committing the release files, create the annotated tag with `git tag -a "$(cat VERSION)" -m "Release $(cat VERSION)"`. Use the matching changelog section as the GitHub release notes.
-
-Routine deployment still uses the Compose image name `sproutsite-api:local`. To check the service version in the deployed image, use:
-
-```sh
-docker compose -f compose.yaml -f compose.production.yaml exec -T api \
-  cat /usr/local/share/sproutsite-api/VERSION
-```
-
-For a versioned image, derive its tag and OCI version label from the same file:
-
-```sh
-version="$(cat VERSION)"
-docker build --pull --label "org.opencontainers.image.version=$version" \
-  --tag "sproutsite-api:$version" .
-```
-
-## Landing page assets
-
-The logo and wave are byte-for-byte copies of `public/branding/logo-light.svg` and `public/backgrounds/hero-waves.svg` from [Sproutsite](https://github.com/sproutsite/sproutsite). The Apache-2.0 license and Sproutsite attribution accompany them. The Nunito and EB Garamond Latin variable fonts are copied from Sproutsite’s default theme. Their original SIL Open Font License notices are included under [`licenses/`](licenses/).
+- [sproutsite](https://github.com/sproutsite/sproutsite): the library, documentation and Showcase, including the Forms components that use this service.
+- [create-sproutsite](https://github.com/sproutsite/create-sproutsite): the generator behind `npm create sproutsite`.
+- [sproutsite-mcp](https://github.com/sproutsite/sproutsite-mcp): a read-only MCP server that gives coding agents the Sproutsite documentation and Showcase.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Sproutsite API is licensed under the Apache License, Version 2.0. See [LICENSE](https://github.com/sproutsite/sproutsite-api/blob/main/LICENSE).
+
+The landing page bundles the Sproutsite logo and wave with their Apache-2.0 attribution and the Nunito and EB Garamond fonts with their SIL Open Font License notices under [`licenses/`](https://github.com/sproutsite/sproutsite-api/tree/main/licenses).
