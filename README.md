@@ -81,6 +81,12 @@ The public checks space out requests to stay within the rate limit. The Docker b
 
 ## License
 
-Sproutsite API is licensed under the Apache License, Version 2.0. See [LICENSE](https://github.com/sproutsite/sproutsite-api/blob/main/LICENSE).
+Sproutsite API is licensed under the Apache License, Version 2.0.
 
-The landing page bundles the Sproutsite logo and wave with their Apache-2.0 attribution and the Nunito and EB Garamond fonts with their SIL Open Font License notices under [`licenses/`](https://github.com/sproutsite/sproutsite-api/tree/main/licenses).
+Copyright © 2026 Björn Hempel.
+
+See [LICENSE](https://github.com/sproutsite/sproutsite-api/blob/main/LICENSE) for the full license text.
+
+This declaration covers the service's source code. The landing page bundles the Sproutsite logo and wave under Apache-2.0 with Sproutsite's attribution, and the Nunito and EB Garamond fonts under the SIL Open Font License; their notices are in [`licenses/`](https://github.com/sproutsite/sproutsite-api/tree/main/licenses). PHPMailer, installed through Composer, retains its own license (LGPL-2.1).
+
+The software license does not grant general trademark rights to the Sproutsite name, domain, or logos; see Section 6 of the license.
