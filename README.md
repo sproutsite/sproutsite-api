@@ -1,8 +1,10 @@
 # Sproutsite API
 
-[![License](https://img.shields.io/github/license/sproutsite/sproutsite-api)](https://github.com/sproutsite/sproutsite-api/blob/main/LICENSE)
-[![Version](https://img.shields.io/github/v/tag/sproutsite/sproutsite-api?label=version)](https://github.com/sproutsite/sproutsite-api/blob/main/CHANGELOG.md)
-[![Documentation](https://img.shields.io/badge/docs-sproutsite.dev-0875C9)](https://sproutsite.dev/documentation/getting-started/your-website/forms/)
+[![Release](https://img.shields.io/github/v/release/sproutsite/sproutsite-api?sort=semver&label=release&logo=github&color=blue)](https://github.com/sproutsite/sproutsite-api/releases)
+[![PHP version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsproutsite%2Fsproutsite-api%2Fmain%2Fcomposer.json&query=%24.require.php&label=php&logo=php&logoColor=white&color=777BB4)](https://github.com/sproutsite/sproutsite-api/blob/main/composer.json)
+[![License](https://img.shields.io/github/license/sproutsite/sproutsite-api?label=license&color=yellow)](https://github.com/sproutsite/sproutsite-api/blob/main/LICENSE)
+[![Live](https://img.shields.io/badge/live-api.sproutsite.dev-0F9D8C)](https://api.sproutsite.dev/)
+[![Documentation](https://img.shields.io/badge/docs-sproutsite.dev-0B1F3A)](https://sproutsite.dev/documentation/getting-started/your-website/forms/)
 
 **The form backend behind sproutsite.dev**
 
