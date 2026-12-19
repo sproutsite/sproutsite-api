@@ -6,10 +6,10 @@ Request formats, responses and browser rules of the Sproutsite API. For setup, s
 
 | Method | Path | Behavior |
 | --- | --- | --- |
-| `GET` | `/healthz` | Returns `200` with `status: "ok"` when the test key is configured correctly, or `503` otherwise. Available locally and inside the container. |
+| `GET` | `/healthz` | Returns `200` with `status: "ok"` when the test key and `config/sites.json` are configured correctly, or `503` otherwise. Available locally and inside the container. |
 | `GET` or `HEAD` | `/` | Serves the public landing page with the contact test URL and request examples. |
 | `POST` | `/contact` | Validates a contact form and discards the submission. |
-| `POST` | `/contact/send` | Sends a contact message over SMTP. Requires `FORM_KEY`; see [Send contact email](../README.md#send-contact-email). |
+| `POST` | `/contact/send` | Sends a contact message over SMTP. Requires `FORM_KEY` or the key of a website from `config/sites.json`; see [Send contact email](../README.md#send-contact-email). |
 | `POST` | `/test/values` | Stores a text value and returns its ID and expiration. |
 | `GET` | `/test/values/{id}` | Retrieves the stored value as JSON. |
 | `POST` | `/test/values/lookup` | Retrieves the stored value on an HTML result page. |

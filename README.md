@@ -43,7 +43,7 @@ php tests/smoke.php
 
 ## Send contact email
 
-`POST /contact/send` accepts `name`, `email`, `message` and an optional `locale` (`en` or `de`). A server-side form proxy on the website sends them with the `FORM_KEY` as Bearer token; the browser never sees the key. A `200` with `status: "sent"` means the SMTP server accepted the message. Invalid input returns `422`, missing configuration `503` and an SMTP failure `502`. The API does not queue or retry messages.
+`POST /contact/send` accepts `name`, `email`, `message` and an optional `locale` (`en` or `de`). A server-side form proxy on the website sends them with the website's key as Bearer token; the browser never sees the key. A `200` with `status: "sent"` means the SMTP server accepted the message. An unknown key returns `401`, a request from another origin than the website's `403`, invalid input `422`, missing configuration `503` and an SMTP failure `502`. The API does not queue or retry messages.
 
 Set these variables in the API's private `.env`:
 
@@ -58,7 +58,34 @@ Set these variables in the API's private `.env`:
 | `CONTACT_SMTP_USER`       | SMTP account name.                                                                                        |
 | `CONTACT_SMTP_PASSWORD`   | SMTP account password.                                                                                    |
 
-The API delivers only to `CONTACT_MAIL_TO` and puts the visitor's validated address in `Reply-To`. This endpoint does not enable CORS or accept the test key. Use a separate SMTP test mailbox or a local SMTP test server for integration tests. How sproutsite.dev connects its contact page is described in [Form submission](https://sproutsite.dev/documentation/getting-started/contributing/forms/).
+### Further websites
+
+One API can send for several websites. All of them share the SMTP account and `CONTACT_MAIL_FROM`; each website has its own key, recipient, sender name and subject. Put further websites in `config/sites.json` next to `compose.yaml`. The directory is ignored by Git and mounted read-only:
+
+```json
+{
+    "benkert-life": {
+        "name": "benkert.life",
+        "key": "<openssl rand -hex 32>",
+        "origin": "https://benkert.life",
+        "to": "contact@example.com",
+        "subject": "Message from benkert.life"
+    }
+}
+```
+
+| Field     | Value                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------- |
+| ID        | Lowercase letters and digits, separated by single hyphens. `default` is reserved for the `FORM_KEY` website.        |
+| `name`    | Sender name of the email and title of the HTML result page, up to 80 characters.                                    |
+| `key`     | 64 lowercase hexadecimal characters, different from `FORM_TEST_KEY`, `FORM_KEY` and every other website's key.      |
+| `origin`  | Optional. The website's `https://` origin without a path. When set, other origins receive `403 forbidden_origin`.   |
+| `to`      | Destination mailbox of this website.                                                                                |
+| `subject` | Email subject, up to 150 characters.                                                                                |
+
+The key selects the website. The `FORM_KEY` website keeps the name `Sproutsite`, the subject `Sproutsite contact form` and `CONTACT_MAIL_TO`. The web server in the container runs as UID 33 and must be able to read the file, for example after `sudo chown 33:33 config/sites.json && sudo chmod 600 config/sites.json`. The API reads the file on every request, so changes apply without a restart. An invalid file makes `/contact/send` and `/healthz` return `503`; the container log names the invalid website.
+
+The API delivers only to the configured recipient of the website and puts the visitor's validated address in `Reply-To`. This endpoint does not enable CORS or accept the test key. Use a separate SMTP test mailbox or a local SMTP test server for integration tests. How sproutsite.dev connects its contact page is described in [Form submission](https://sproutsite.dev/documentation/getting-started/contributing/forms/).
 
 ## Deploy
 

@@ -16,6 +16,8 @@ services:
       CONTACT_SMTP_PASSWORD: "${CONTACT_SMTP_PASSWORD:-}"
     volumes:
       - test-data:/var/lib/sproutsite-api
+      # Private settings of further websites; see docs/operations.md.
+      - ./config:/etc/sproutsite-api:ro
 
 volumes:
   test-data:

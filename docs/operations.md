@@ -21,13 +21,15 @@ Run `php tests/smoke.php https://api.sproutsite.dev --public --cors` in a separa
 
 The production configuration publishes no host port. Traefik routes `/` and the landing page’s five exact asset paths for GET and HEAD. Requests to `/contact` and the declared `/test/` endpoints share a separate router with an average limit of 10 requests per minute per client IP and a burst of 5. This assumes Traefik receives connections directly. If you add another proxy in front of Traefik, review which client IP the limiter uses. The Docker overlay disables router access logging, and Apache disables its access log. Application responses do not include submitted values.
 
+To connect a further website, add it to `config/sites.json` in the checkout as described in the [README](../README.md#further-websites); the file applies without a restart. Check `/healthz` from inside the container afterwards, for example with `docker compose -f compose.yaml -f compose.production.yaml exec api php -r 'echo file_get_contents("http://127.0.0.1/healthz");'`.
+
 To rotate the key, replace it in the host's `.env` and run the same production `up -d --wait` command. Share the new key with authorized testers over your usual secret-sharing channel.
 
 ## Versioning and releases
 
 [`VERSION`](../VERSION) is the source of truth for the service version. Use Semantic Versioning and move the user-facing entries from `Unreleased` into a dated section in [`CHANGELOG.md`](../CHANGELOG.md) when preparing a release. Keep a fresh `Unreleased` section for the next changes. The Git tag uses the exact value from `VERSION`, without a `v` prefix.
 
-Before releasing, build the image and run the local smoke test from the [README](../README.md#start-locally). After committing the release files, create the annotated tag with `git tag -a "$(cat VERSION)" -m "Release $(cat VERSION)"`. Use the matching changelog section as the GitHub release notes.
+Before releasing, run `php tests/contact-sites.php`, build the image and run the local smoke test from the [README](../README.md#start-locally). After committing the release files, create the annotated tag with `git tag -a "$(cat VERSION)" -m "Release $(cat VERSION)"`. Use the matching changelog section as the GitHub release notes.
 
 Routine deployment still uses the Compose image name `sproutsite-api:local`. To check the service version in the deployed image, use:
 

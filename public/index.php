@@ -15,7 +15,7 @@ function jsonResponse(int $status, array $body): never
     exit;
 }
 
-function contactResponse(int $status, string $code, string $locale, bool $html, bool $live = false): never
+function contactResponse(int $status, string $code, string $locale, bool $html, bool $live = false, string $siteName = 'Sproutsite'): never
 {
     if (!$html) {
         jsonResponse($status, $status === 200
@@ -46,11 +46,13 @@ function contactResponse(int $status, string $code, string $locale, bool $html, 
         $messages['accepted'] = ['en' => 'Your message was sent.', 'de' => 'Deine Nachricht wurde gesendet.'];
         $messages['unauthorized'] = ['en' => 'The contact form is unavailable.', 'de' => 'Das Kontaktformular ist derzeit nicht verfügbar.'];
         $messages['unavailable'] = $messages['unauthorized'];
+        $messages['forbidden_origin'] = $messages['unauthorized'];
         $messages['delivery_failed'] = [
             'en' => 'The mail server could not confirm your message. Please try again later.',
             'de' => 'Der Mailserver konnte deine Nachricht nicht bestätigen. Bitte versuche es später erneut.',
         ];
-        $title = $locale === 'de' ? 'Sproutsite-Kontakt' : 'Sproutsite contact';
+        $site = htmlspecialchars($siteName, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $title = $locale === 'de' ? "Kontakt – $site" : "Contact – $site";
     } else {
         $title = $locale === 'de' ? 'Sproutsite-Formulartest' : 'Sproutsite form test';
     }
@@ -91,21 +93,22 @@ function wantsJsonResponse(): bool
     return preg_match('~(?:^|,)\s*application/json\s*(?:;[^,]*)?(?:,|$)~i', $_SERVER['HTTP_ACCEPT'] ?? '') === 1;
 }
 
-function formTestKey(): string|false
+
+/** The Bearer key, or the form field key when no Authorization header is sent. */
+function providedKey(mixed $formKey): mixed
 {
-    $key = getenv('FORM_TEST_KEY');
-    return $key === false || $key === '' ? getenv('CONTACT_TEST_KEY') : $key;
+    $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    if ($authorization === '') {
+        return $formKey;
+    }
+    return preg_match('/\ABearer ([a-f0-9]{64})\z/i', $authorization, $matches) === 1
+        ? $matches[1]
+        : null;
 }
 
 function authorizedTestRequest(string $key, mixed $formKey): bool
 {
-    $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-    $providedKey = $formKey;
-    if ($authorization !== '') {
-        $providedKey = preg_match('/\ABearer ([a-f0-9]{64})\z/i', $authorization, $matches) === 1
-            ? $matches[1]
-            : null;
-    }
+    $providedKey = providedKey($formKey);
     return is_string($providedKey) && hash_equals($key, $providedKey);
 }
 
@@ -142,10 +145,13 @@ if ($path === '/') {
 }
 
 $live = $path === '/contact/send';
+require_once dirname(__DIR__) . '/src/contact-sites.php';
 $testKey = formTestKey();
-$key = $live ? getenv('FORM_KEY') : $testKey;
-$configured = is_string($key) && preg_match('/\A[a-f0-9]{64}\z/', $key) === 1
-    && (!$live || $key !== $testKey);
+$sites = $live || $path === '/healthz' ? contactSites() : [];
+$key = $testKey;
+$configured = $live
+    ? $sites !== false && $sites !== []
+    : is_string($key) && preg_match('/\A[a-f0-9]{64}\z/', $key) === 1;
 if (!$live) {
     configureApiCors(
         is_string($path) ? $path : null,
@@ -170,7 +176,9 @@ if ($path === '/healthz') {
         header('Allow: GET');
         jsonResponse(405, ['error' => 'method_not_allowed']);
     }
-    jsonResponse($configured ? 200 : 503, ['status' => $configured ? 'ok' : 'unavailable']);
+    // An invalid sites file also marks the service unhealthy, so a deploy with --wait fails.
+    $healthy = $configured && $sites !== false;
+    jsonResponse($healthy ? 200 : 503, ['status' => $healthy ? 'ok' : 'unavailable']);
 }
 
 if ($method !== 'POST') {
@@ -216,7 +224,8 @@ if ($formEncoded) {
 }
 
 $locale = ($data['locale'] ?? null) === 'de' ? 'de' : 'en';
-if (!authorizedTestRequest($key, !$live && $formEncoded ? ($data['test_key'] ?? null) : null)) {
+$site = $live ? contactSiteForKey($sites, providedKey(null)) : null;
+if ($live ? $site === null : !authorizedTestRequest($key, $formEncoded ? ($data['test_key'] ?? null) : null)) {
     if (!$html && !$live) {
         header('WWW-Authenticate: Bearer');
     }
@@ -225,6 +234,9 @@ if (!authorizedTestRequest($key, !$live && $formEncoded ? ($data['test_key'] ?? 
 
 if (!$live) {
     allowAuthenticatedApiOrigin();
+} elseif ($site['origin'] !== null && ($_SERVER['HTTP_ORIGIN'] ?? '') !== $site['origin']) {
+    // The key belongs to another website than the page that sent the form.
+    contactResponse(403, 'forbidden_origin', $locale, $html, true, $site['name']);
 }
 
 $name = $data['name'] ?? null;
@@ -236,19 +248,19 @@ if (!validText($name, 120)
     || !validText($message, 4000)
     || !in_array($data['locale'] ?? 'en', ['en', 'de'], true)
 ) {
-    contactResponse(422, 'invalid_fields', $locale, $html, $live);
+    contactResponse(422, 'invalid_fields', $locale, $html, $live, $site['name'] ?? 'Sproutsite');
 }
 
 if ($live) {
     require_once dirname(__DIR__) . '/src/contact-mail.php';
     try {
-        if (!sendContactMail($name, $email, $message)) {
-            contactResponse(503, 'unavailable', $locale, $html, true);
+        if (!sendContactMail($site, $name, $email, $message)) {
+            contactResponse(503, 'unavailable', $locale, $html, true, $site['name']);
         }
     } catch (Throwable) {
-        error_log('Sproutsite contact mail could not be sent.');
-        contactResponse(502, 'delivery_failed', $locale, $html, true);
+        error_log("Sproutsite contact mail for site {$site['id']} could not be sent.");
+        contactResponse(502, 'delivery_failed', $locale, $html, true, $site['name']);
     }
 }
 
-contactResponse(200, 'accepted', $locale, $html, $live);
+contactResponse(200, 'accepted', $locale, $html, $live, $site['name'] ?? 'Sproutsite');
