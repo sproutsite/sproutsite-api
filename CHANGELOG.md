@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-19
+
 ### Added
 
 - Send contact messages for several websites. Each website in the private `config/sites.json` has its own key, recipient, sender name, subject and optional origin; all share the SMTP account and `CONTACT_MAIL_FROM`. The key selects the website, and a request from another origin than the configured one returns `403`. `FORM_KEY` and `CONTACT_MAIL_TO` keep working unchanged for the first website. An invalid sites file makes `/contact/send` and `/healthz` return `503`.
