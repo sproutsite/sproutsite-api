@@ -7,6 +7,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- Configure every website, including the first one, in `config/sites.json`. `.env` now holds only the test key and the shared SMTP account.
+
+### Deprecated
+
+- `FORM_KEY` and `CONTACT_MAIL_TO` in `.env`. They keep working; move the website into `config/sites.json` with the same key and remove both variables.
+
 ## [0.1.7] - 2026-12-19
 
 ### Added
