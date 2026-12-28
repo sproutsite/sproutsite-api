@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- The landing page and favicon use the current Sproutsite symbol instead of the former logo.
+
 ## [0.1.8] - 2026-12-19
 
 ### Changed
