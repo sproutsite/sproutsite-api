@@ -1,6 +1,8 @@
 <h1 align="center">
-    <a href="https://sproutsite.dev/"><img src="https://raw.githubusercontent.com/sproutsite/sproutsite/main/public/brand/sproutsite-logo-horizontal-light.svg#gh-light-mode-only" alt="Sproutsite" width="400"></a>
-    <a href="https://sproutsite.dev/"><img src="https://raw.githubusercontent.com/sproutsite/sproutsite/main/public/brand/sproutsite-logo-horizontal-dark.svg#gh-dark-mode-only" alt="Sproutsite" width="400"></a>
+    <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sproutsite/sproutsite/main/public/brand/sproutsite-logo-horizontal-dark.svg">
+        <img src="https://raw.githubusercontent.com/sproutsite/sproutsite/main/public/brand/sproutsite-logo-horizontal-light.svg" alt="Sproutsite" width="400">
+    </picture>
 </h1>
 
 <div align="center">
@@ -9,6 +11,7 @@
 [![PHP version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsproutsite%2Fsproutsite-api%2Fmain%2Fcomposer.json&query=%24.require.php&label=php&logo=php&logoColor=white&color=777BB4)](https://github.com/sproutsite/sproutsite-api/blob/main/composer.json)
 [![License](https://img.shields.io/github/license/sproutsite/sproutsite-api?label=license&color=yellow)](https://github.com/sproutsite/sproutsite-api/blob/main/LICENSE)
 [![Live](https://img.shields.io/badge/live-api.sproutsite.dev-0F9D8C)](https://api.sproutsite.dev/)
+[![Website](https://img.shields.io/badge/website-sproutsite.dev-0F9D8C)](https://sproutsite.dev/)
 [![Documentation](https://img.shields.io/badge/docs-sproutsite.dev-0B1F3A)](https://sproutsite.dev/documentation/getting-started/your-website/forms/)
 
 </div>
