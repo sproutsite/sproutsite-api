@@ -96,6 +96,7 @@ expectApiVersion($landingHeaders);
 expectContains($landing, '<p>Version ' . trim(file_get_contents(dirname(__DIR__) . '/VERSION')) . '</p>');
 request("$base/assets/sproutsite-api.css", 'GET', 200);
 request("$base/assets/sproutsite-logo.svg", 'GET', 200);
+request("$base/assets/sproutsite-logo-horizontal.svg", 'GET', 200);
 
 $fields = [
     'name' => 'Example Visitor',

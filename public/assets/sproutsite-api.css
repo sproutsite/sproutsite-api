@@ -49,6 +49,8 @@ body {
 
 .brand img {
     display: block;
+    width: auto;
+    height: 2.5rem;
 }
 
 h1,

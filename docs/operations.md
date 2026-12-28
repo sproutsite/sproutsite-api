@@ -48,4 +48,4 @@ docker build --pull --label "org.opencontainers.image.version=$version" \
 
 ## Landing page assets
 
-The logo and wave are byte-for-byte copies of `public/brand/sproutsite-symbol-dark.svg` and `public/backgrounds/hero-waves.svg` from [Sproutsite](https://github.com/sproutsite/sproutsite). The Apache-2.0 license and Sproutsite attribution accompany them. The Nunito and EB Garamond Latin variable fonts are copied from Sproutsite’s default theme. Their original SIL Open Font License notices are included under [`licenses/`](../licenses/).
+The header logo, the favicon and the wave are byte-for-byte copies of `public/brand/sproutsite-logo-horizontal-dark.svg`, `public/brand/sproutsite-symbol-dark.svg` and `public/backgrounds/hero-waves.svg` from [Sproutsite](https://github.com/sproutsite/sproutsite). The Apache-2.0 license and Sproutsite attribution accompany them. The Nunito and EB Garamond Latin variable fonts are copied from Sproutsite’s default theme. Their original SIL Open Font License notices are included under [`licenses/`](../licenses/).

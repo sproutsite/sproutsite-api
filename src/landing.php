@@ -13,7 +13,7 @@
         <header class="hero">
             <div class="wrap">
                 <a class="brand" href="https://sproutsite.dev/">
-                    <img src="/assets/sproutsite-logo.svg" width="40" height="40" alt="Sproutsite home">
+                    <img src="/assets/sproutsite-logo-horizontal.svg" width="171" height="40" alt="Sproutsite home">
                 </a>
                 <h1>Sproutsite API</h1>
                 <p>Test how your contact form submits data from a static Sproutsite website.</p>

@@ -19,7 +19,8 @@ services:
       traefik.http.routers.sproutsite-api-landing.rule: >-
         Host(`api.sproutsite.dev`) && (Method(`GET`) || Method(`HEAD`)) &&
         (Path(`/`) || Path(`/assets/sproutsite-api.css`) ||
-         Path(`/assets/sproutsite-logo.svg`) || Path(`/assets/sproutsite-wave.svg`) ||
+         Path(`/assets/sproutsite-logo.svg`) || Path(`/assets/sproutsite-logo-horizontal.svg`) ||
+         Path(`/assets/sproutsite-wave.svg`) ||
          Path(`/assets/nunito-latin-variable.woff2`) || Path(`/assets/eb-garamond-latin-variable.woff2`))
       traefik.http.routers.sproutsite-api-landing.entrypoints: websecure
       traefik.http.routers.sproutsite-api-landing.tls: "true"
