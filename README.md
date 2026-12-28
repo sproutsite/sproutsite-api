@@ -1,4 +1,9 @@
-# Sproutsite API
+<h1 align="center">
+    <a href="https://sproutsite.dev/"><img src="https://raw.githubusercontent.com/sproutsite/sproutsite/main/public/brand/sproutsite-logo-horizontal-light.svg#gh-light-mode-only" alt="Sproutsite" width="400"></a>
+    <a href="https://sproutsite.dev/"><img src="https://raw.githubusercontent.com/sproutsite/sproutsite/main/public/brand/sproutsite-logo-horizontal-dark.svg#gh-dark-mode-only" alt="Sproutsite" width="400"></a>
+</h1>
+
+<div align="center">
 
 [![Release](https://img.shields.io/github/v/release/sproutsite/sproutsite-api?sort=semver&label=release&logo=github&color=blue)](https://github.com/sproutsite/sproutsite-api/releases)
 [![PHP version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsproutsite%2Fsproutsite-api%2Fmain%2Fcomposer.json&query=%24.require.php&label=php&logo=php&logoColor=white&color=777BB4)](https://github.com/sproutsite/sproutsite-api/blob/main/composer.json)
@@ -6,7 +11,9 @@
 [![Live](https://img.shields.io/badge/live-api.sproutsite.dev-0F9D8C)](https://api.sproutsite.dev/)
 [![Documentation](https://img.shields.io/badge/docs-sproutsite.dev-0B1F3A)](https://sproutsite.dev/documentation/getting-started/your-website/forms/)
 
-**The form backend behind sproutsite.dev**
+</div>
+
+**Sproutsite API — The form backend behind sproutsite.dev**
 
 Sproutsite API is a small PHP service for [Sproutsite](https://sproutsite.dev), the Agent-first Static CMS for Astro and TypeScript. Static websites have no server code, so their forms need an endpoint somewhere else. This service is that endpoint for sproutsite.dev: it sends the contact page's messages by email and provides test endpoints for the [Forms Showcase](https://sproutsite.dev/showcase/forms/), where you can try contact forms, image uploads and storing and retrieving values.
 
