@@ -138,6 +138,10 @@ if ($outcome !== ['status' => 'accepted', 'mode' => 'test', 'locale' => 'en']) {
 }
 expectHeader($headers, 'Cache-Control', 'no-store');
 expectContains(request("$base/contact", 'POST', 422, json_encode([...$fields, 'email' => 'invalid']), $authorized)[0], 'invalid_fields');
+if (in_array('--public', $argv, true)) {
+    // Traefik allows a burst of five requests; wait for the next one before the honeypot checks.
+    sleep(7);
+}
 // A filled honeypot is answered like a valid message, even when the other fields are invalid.
 $honeypot = json_decode(request("$base/contact", 'POST', 200, json_encode([...$fields, 'email' => 'invalid', 'website' => 'https://spam.example']), $authorized)[0], true, flags: JSON_THROW_ON_ERROR);
 if (($honeypot['status'] ?? null) !== 'accepted') {
