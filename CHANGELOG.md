@@ -7,6 +7,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-29
+
+### Fixed
+
+- `php tests/smoke.php … --public` waits seven seconds before the honeypot checks, so its contact requests stay within the proxy's burst of five and do not fail with `429`. The service itself is unchanged from 0.1.11.
+
 ## [0.1.11] - 2026-12-29
 
 ### Added
