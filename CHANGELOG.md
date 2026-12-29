@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-29
+
 ### Added
 
 - Honeypot for contact forms: when the optional `website` field contains text, `/contact` and `/contact/send` answer with their normal success response but send no email. `/contact/send` logs the website ID of each discarded message, without field content. Requests without the field work as before.
