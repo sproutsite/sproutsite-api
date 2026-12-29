@@ -138,6 +138,12 @@ if ($outcome !== ['status' => 'accepted', 'mode' => 'test', 'locale' => 'en']) {
 }
 expectHeader($headers, 'Cache-Control', 'no-store');
 expectContains(request("$base/contact", 'POST', 422, json_encode([...$fields, 'email' => 'invalid']), $authorized)[0], 'invalid_fields');
+// A filled honeypot is answered like a valid message, even when the other fields are invalid.
+$honeypot = json_decode(request("$base/contact", 'POST', 200, json_encode([...$fields, 'email' => 'invalid', 'website' => 'https://spam.example']), $authorized)[0], true, flags: JSON_THROW_ON_ERROR);
+if (($honeypot['status'] ?? null) !== 'accepted') {
+    throw new RuntimeException('A filled honeypot must be answered as accepted.');
+}
+request("$base/contact", 'POST', 200, json_encode([...$fields, 'website' => '']), $authorized);
 [$html, $headers] = request("$base/contact", 'POST', 200, http_build_query([
     ...$fields, 'locale' => 'de', 'test_key' => $key,
 ]), $form);

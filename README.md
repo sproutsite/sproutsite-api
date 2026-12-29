@@ -53,7 +53,7 @@ php tests/smoke.php
 
 ## Send contact email
 
-`POST /contact/send` accepts `name`, `email`, `message` and an optional `locale` (`en` or `de`). A server-side form proxy on the website sends them with the website's key as Bearer token; the browser never sees the key. A `200` with `status: "sent"` means the SMTP server accepted the message. An unknown key returns `401`, a request from another origin than the website's `403`, invalid input `422`, missing configuration `503` and an SMTP failure `502`. The API does not queue or retry messages.
+`POST /contact/send` accepts `name`, `email`, `message` and an optional `locale` (`en` or `de`). The optional `website` field is a honeypot: visitors never see it, so a nonempty value marks a bot. Such a request gets the same `200` response as a sent message, but no email is sent and the container log records `Sproutsite contact honeypot for site <id>: message discarded.` without any field content. A server-side form proxy on the website sends them with the website's key as Bearer token; the browser never sees the key. A `200` with `status: "sent"` means the SMTP server accepted the message. An unknown key returns `401`, a request from another origin than the website's `403`, invalid input `422`, missing configuration `503` and an SMTP failure `502`. The API does not queue or retry messages.
 
 Set the shared SMTP account in the API's private `.env`:
 

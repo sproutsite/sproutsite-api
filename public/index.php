@@ -239,6 +239,16 @@ if (!$live) {
     contactResponse(403, 'forbidden_origin', $locale, $html, true, $site['name']);
 }
 
+// Honeypot: visitors never see the optional `website` field, bots often fill it.
+// Answer as if the message were sent, so bots get no hint, but send nothing.
+$website = $data['website'] ?? '';
+if (!is_string($website) || trim($website) !== '') {
+    if ($live) {
+        error_log("Sproutsite contact honeypot for site {$site['id']}: message discarded.");
+    }
+    contactResponse(200, 'accepted', $locale, $html, $live, $site['name'] ?? 'Sproutsite');
+}
+
 $name = $data['name'] ?? null;
 $email = $data['email'] ?? null;
 $message = $data['message'] ?? null;
