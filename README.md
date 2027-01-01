@@ -128,7 +128,7 @@ The public checks space out requests to stay within the rate limit. The Docker b
 
 Sproutsite API is licensed under the Apache License, Version 2.0.
 
-Copyright © 2026 Björn Hempel.
+Copyright © 2026–2027 Björn Hempel.
 
 See [LICENSE](https://github.com/sproutsite/sproutsite-api/blob/main/LICENSE) for the full license text.
 
